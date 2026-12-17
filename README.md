@@ -27,6 +27,10 @@ diagnóstico; as atividades ainda não existem.
   varre os dígitos 1–9 com os símbolos e as notas e depois mostra o código
   de cada tecla apertada (tabela abaixo).
 - **DESL** (CAPS + SPACE) apaga o display em qualquer atividade.
+- **Teclado na tela**: o aparelho inteiro, com o desenho do simulador
+  como referência. A tecla apertada fica com as cores invertidas; nas
+  amarelas, o nome completo da atividade aparece embaixo da placa. As duas
+  últimas linhas lembram o mapa de teclas.
 
 ## Compilar
 
@@ -93,6 +97,12 @@ O código é o que o modo de diagnóstico mostra no display.
 - **Hardware**: TK90X real e emuladores. Nada depende da ROM (teclado lido
   direto na porta 0xFE, fonte e gráficos próprios, IM2 própria), e os tempos
   vão se adaptar a 50 Hz ou 60 Hz.
+- **Teclado na tela**: as teclas têm 16 pixels de largura, então as
+  amarelas mostram abreviações (ADIÇ, SUBT, MULT, DIVI, ARIT, OPER, SIGA,
+  TONS, MEIO, ADIV) e o nome inteiro aparece numa linha de status enquanto
+  a tecla está apertada. A borda e o fundo em branco sem BRIGHT fazem o
+  corpo do aparelho; a placa é preta. As marcas (Tec Toy, logotipo) ficaram
+  de fora, como no simulador.
 
 ## Organização
 
@@ -107,6 +117,9 @@ src/sistema.c      atividades desligado, boas-vindas e diagnóstico
 src/display.c/.h   display de LEDs: segmentos, sinais especiais, piscar
 src/display_asm.asm  montagem de uma célula do display e cópia para a tela
 src/teclado.c/.h   leitura do teclado -> teclas do Pense Bem
+src/teclado_tela.c/.h  teclado desenhado: realce e linha de status
+src/teclado_tela_dados.c  desenho do teclado (gerado; não editar)
+tools/gerar_teclado.py  gera teclado_tela_dados.c e a prévia build/teclado.png
 src/som.c/.h       notas e músicas no beeper
 src/som_asm.asm    laço de geração de som
 testes/            pesquisa: disassembly, tabelas de respostas, fotos
@@ -121,7 +134,8 @@ programa a partir de `0x8184` (tudo fora da RAM contendida), pilha no topo.
    entre dígitos, piscar.~~ Feito.
 2. ~~Relógio de 100 ms (5 quadros a 50 Hz, 6 a 60 Hz) com detecção
    automática.~~ Feito (60 Hz ainda não testado, ver abaixo).
-3. Teclado desenhado na tela com fonte própria e realce da tecla apertada.
+3. ~~Teclado desenhado na tela com fonte própria e realce da tecla
+   apertada.~~ Feito.
 4. ~~LIGA/DESL, tela de boas-vindas e diagnóstico (LIGA segurado).~~ Feito;
    falta a boas-vindas abrir as atividades.
 5. Atividades: Livro (gerador de respostas), Adição, Subtração,
@@ -129,6 +143,19 @@ programa a partir de `0x8184` (tudo fora da RAM contendida), pilha no topo.
    Número do meio, Adivinhe o número — com pontuação e músicas.
 
 ## Notas técnicas
+
+- **Teclado na tela**: o desenho é feito em `tools/gerar_teclado.py`, com
+  a fonte 3x5 própria, e convertido para bitmap + atributos. O script
+  recusa qualquer célula 8x8 com mais de duas cores. Para mudar o layout,
+  edite o script e rode `python tools/gerar_teclado.py [código]`; o
+  código opcional realça uma tecla na prévia `build/teclado.png`. O
+  resultado (~2,5 KB comprimidos) vai para `src/teclado_tela_dados.c`.
+  As teclas ocupam células inteiras e avançam 1 pixel sobre o vão de cada
+  lado, para o texto não encostar na placa. Entre teclas de cores
+  diferentes só uma pode avançar (DESL. e LIGA só para a direita), e a
+  parte vermelha da tecla 0 não avança porque o PAUSA já sai 1 pixel para
+  cada lado. Essa beirada não inverte no realce, o que deixa o contorno da
+  tecla apertada visível.
 
 - **Compilador**: o zsdcc desta versão do z88dk gerou código errado duas
   vezes em `display.c`. Com `-SO3`, a composição dos segmentos sumia. Mesmo

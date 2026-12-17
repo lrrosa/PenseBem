@@ -5,6 +5,7 @@
 #include "relogio.h"
 #include "som.h"
 #include "teclado.h"
+#include "teclado_tela.h"
 
 /* Segurar LIGA por 2 s entra no diagnóstico (como no simulador). */
 #define DECIMOS_DIAGNOSTICO 20
@@ -31,6 +32,7 @@ void nucleo_servico(void)
     display_atualizar();
 
     t = teclado_ler();
+    teclado_tela_mostrar(t);
     if (t != tecla_anterior) {
         /* DESL é CAPS+SPACE: soltar o CAPS antes do SPACE não pode
          * virar um LIGA. */

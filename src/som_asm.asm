@@ -5,8 +5,11 @@
 ;
 ; Tempo por meia onda: 64 + 26*k T-states (código fora da RAM contendida).
 ; As interrupções continuam ligadas para o contador de tempo seguir andando.
+; A borda fica branca (o corpo do aparelho) durante e depois da nota.
 
 SECTION code_user
+
+defc BORDA = 7                      ; branco
 
 PUBLIC _som_tocar
 
@@ -19,8 +22,7 @@ _som_tocar:
     ret z
     ld a, (_som_xor)
     ld h, a                 ; h = máscara de inversão
-    xor a
-    ld l, a                 ; l = valor na porta: borda preta, alto-falante 0
+    ld l, BORDA             ; l = valor na porta: borda, alto-falante 0
 
 meia_onda:
     ld a, l                 ; 4
@@ -38,6 +40,6 @@ atraso:
     or e                    ; 4
     jr nz, meia_onda        ; 12
 
-    xor a
-    out (0xfe), a           ; alto-falante desligado, borda preta
+    ld a, BORDA
+    out (0xfe), a           ; alto-falante desligado
     ret

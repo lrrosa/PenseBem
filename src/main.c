@@ -10,13 +10,16 @@
 #include "display.h"
 #include "nucleo.h"
 #include "relogio.h"
+#include "teclado_tela.h"
 
 void main(void)
 {
-    zx_border(INK_BLACK);
+    /* A borda e o fundo branco sem BRIGHT fazem o corpo do aparelho. */
+    zx_border(INK_WHITE);
     zx_cls(PAPER_WHITE | INK_BLACK);
     relogio_iniciar();
     display_iniciar();
+    teclado_tela_desenhar();
 
     nucleo_executar(&ativ_desligado);
 }

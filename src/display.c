@@ -27,9 +27,10 @@
 #define CEL_ALT        32
 #define CEL_BYTES       3
 
-/* Painel preto em volta dos dígitos (em células de 8x8). */
+/* Painel preto em volta dos dígitos (em células de 8x8); a última linha
+ * tem as quatro barrinhas coloridas do aparelho. */
 #define PAINEL_LIN0     1
-#define PAINEL_LIN1     5
+#define PAINEL_LIN1     6
 #define PAINEL_COL0     3
 #define PAINEL_COL1    28
 
@@ -233,6 +234,29 @@ static void mudar(uint8_t pos, uint16_t manter, uint16_t novos)
     refrescar(pos);
 }
 
+/* Barrinhas vermelha, amarela, azul e verde: 12x2 pixels cada, começando
+ * no meio da coluna dada (nunca duas na mesma célula). */
+static const uint8_t barra_coluna[4] = { 16, 19, 22, 25 };
+static const uint8_t barra_cor[4] = { INK_RED, INK_YELLOW, INK_BLUE, INK_GREEN };
+#define BARRA_Y  (PAINEL_LIN1 * 8 + 2)
+
+static void desenhar_barras(void)
+{
+    uint8_t i, y, c;
+    uint8_t *p;
+
+    for (i = 0; i < 4; ++i) {
+        c = barra_coluna[i];
+        for (y = BARRA_Y; y < BARRA_Y + 2; ++y) {
+            p = zx_pxy2saddr(c * 8, y);
+            p[0] = 0x0F;
+            p[1] = 0xFF;
+        }
+        p = zx_cxy2aaddr(c, PAINEL_LIN1);
+        p[0] = p[1] = PAPER_BLACK | barra_cor[i] | BRIGHT;
+    }
+}
+
 void display_iniciar(void)
 {
     uint8_t lin;
@@ -242,6 +266,7 @@ void display_iniciar(void)
     for (lin = PAINEL_LIN0; lin <= PAINEL_LIN1; ++lin)
         memset(zx_cxy2aaddr(PAINEL_COL0, lin), ATTR_PAINEL,
                PAINEL_COL1 - PAINEL_COL0 + 1);
+    desenhar_barras();
 
     memset(conteudo, 0, sizeof(conteudo));
     memset(desenhado, 0xFF, sizeof(desenhado));   /* força o redesenho */
