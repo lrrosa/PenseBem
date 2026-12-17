@@ -14,10 +14,7 @@
  */
 void som_nota(char nota);
 
-/* Toca uma sequência de notas (string terminada em zero). */
-void som_musica(const char *notas);
-
-/* Músicas do aparelho. */
+/* Músicas do aparelho (tocar com tocar(), em nucleo.h). */
 #define MUSICA_BOAS_VINDAS   "egage"
 #define MUSICA_CERTO         "gCC"
 #define MUSICA_ERRADO        "ecp"

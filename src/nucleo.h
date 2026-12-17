@@ -1,0 +1,45 @@
+#ifndef NUCLEO_H
+#define NUCLEO_H
+
+#include <stdint.h>
+
+/*
+ * Núcleo do Pense Bem: a atividade corrente, o laço principal e as
+ * teclas globais (LIGA e DESL), como o objeto PB do simulador JS.
+ *
+ * As atividades são escritas em estilo sequencial: tocar() e esperar()
+ * bloqueiam, mas continuam atendendo o piscar do display e as teclas
+ * LIGA/DESL. Se uma delas for apertada, a atividade é interrompida na
+ * hora (longjmp de volta ao laço principal) e a nova começa.
+ */
+
+#define ATIV_TODAS_TECLAS 0x01   /* recebe também as teclas de atividade */
+
+typedef struct {
+    void (*iniciar)(void);          /* display já limpo e piscar zerado */
+    void (*tecla)(uint8_t tecla);   /* NULL = ignora o teclado */
+    uint8_t opcoes;
+} Atividade;
+
+/* Atividades do sistema (sistema.c). */
+extern const Atividade ativ_desligado;
+extern const Atividade ativ_boas_vindas;
+extern const Atividade ativ_diagnostico;
+
+/* Roda para sempre, começando pela atividade dada. */
+void nucleo_executar(const Atividade *primeira);
+
+/* Troca de atividade agora (não retorna). */
+void nucleo_trocar(const Atividade *a);
+
+/* Espera 'decimos' passos de 100 ms. Teclas comuns são descartadas. */
+void esperar(uint8_t decimos);
+
+/* Toca uma música (notas de som.h) ou uma só nota. */
+void tocar(const char *musica);
+void tocar_nota(char nota);
+
+/* Atende o piscar e as teclas globais; chamado por esperar() e tocar(). */
+void nucleo_servico(void);
+
+#endif

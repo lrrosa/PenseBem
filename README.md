@@ -11,14 +11,28 @@ disassembly do firmware original em `testes/smartstart-with-comments.asm`.
 
 ## Estado atual
 
-Esqueleto: monta a tela com o display de LEDs (7 dígitos de 7 segmentos,
-inclinados, com os segmentos apagados visíveis), liga a interrupção IM2 e
-funciona como o **modo de diagnóstico** do aparelho: cada tecla mostra seu
-código no display e toca um bipe (1 a 9 tocam as notas da escala).
+O aparelho liga, desliga e tem a tela de boas-vindas e o modo de
+diagnóstico; as atividades ainda não existem.
+
+- **Display**: 7 dígitos de 7 segmentos inclinados, com os segmentos
+  apagados visíveis em pontilhado; sinal da operação no dígito 3
+  (+ − × ÷ e os símbolos `*` e `#`), traços `~` e `=` entre os dígitos e
+  piscar (300 ms apagado, 700 ms aceso, como no simulador).
+- **Relógio**: décimos de segundo contados na interrupção IM2, com
+  detecção automática de 50 Hz ou 60 Hz.
+- **Desligado**: ao carregar, o display fica escuro; SPACE (LIGA) liga.
+- **Boas-vindas**: toca a música de abertura e pisca o `*`; as teclas 1–9
+  mostram o número e tocam as notas da escala.
+- **Diagnóstico**: segure LIGA por 2 segundos. Acende todos os segmentos,
+  varre os dígitos 1–9 com os símbolos e as notas e depois mostra o código
+  de cada tecla apertada (tabela abaixo).
+- **DESL** (CAPS + SPACE) apaga o display em qualquer atividade.
 
 ## Compilar
 
-Requer o z88dk (por padrão em `G:\nethackNext\z88dk`) e PowerShell.
+Requer o z88dk (por padrão em `G:\nethackNext\z88dk`) e PowerShell. O
+build usa o compilador **sccz80** com a newlib (`-clib=new`); veja em
+"Notas técnicas" por que não o zsdcc.
 
 ```powershell
 .\build.ps1
@@ -39,6 +53,8 @@ Opções: `-Z88dk <pasta>` (ou a variável de ambiente `Z88DK`) e `-SemWav`.
   *Microdigital TK90X* (o ZEsarUX tem as duas).
 - **TK90X real**: digite `LOAD ""` e toque `build\pensebem.wav` no volume
   alto, ligado à entrada EAR.
+
+O programa começa com o aparelho desligado: aperte SPACE (LIGA).
 
 ## Teclado
 
@@ -83,8 +99,13 @@ O código é o que o modo de diagnóstico mostra no display.
 ```
 build.ps1          compilação
 src/zpragma.inc    configuração do CRT (mapa de memória)
-src/main.c         inicialização, interrupção IM2, laço principal
-src/display.c/.h   display de LEDs de 7 segmentos
+src/main.c         inicialização
+src/relogio.c/.h   interrupção IM2, décimos de segundo, detecção 50/60 Hz
+src/relogio_asm.asm  medida da duração de um quadro
+src/nucleo.c/.h    troca de atividades, LIGA/DESL, esperar, tocar
+src/sistema.c      atividades desligado, boas-vindas e diagnóstico
+src/display.c/.h   display de LEDs: segmentos, sinais especiais, piscar
+src/display_asm.asm  montagem de uma célula do display e cópia para a tela
 src/teclado.c/.h   leitura do teclado -> teclas do Pense Bem
 src/som.c/.h       notas e músicas no beeper
 src/som_asm.asm    laço de geração de som
@@ -96,19 +117,36 @@ programa a partir de `0x8184` (tudo fora da RAM contendida), pilha no topo.
 
 ## Roteiro
 
-1. Display completo: sinal da operação no dígito 3 (+ − × ÷), `=` e `~` entre
-   dígitos, piscar.
-2. Relógio de 100 ms (5 quadros a 50 Hz, 6 a 60 Hz) com detecção automática.
+1. ~~Display completo: sinal da operação no dígito 3 (+ − × ÷), `=` e `~`
+   entre dígitos, piscar.~~ Feito.
+2. ~~Relógio de 100 ms (5 quadros a 50 Hz, 6 a 60 Hz) com detecção
+   automática.~~ Feito (60 Hz ainda não testado, ver abaixo).
 3. Teclado desenhado na tela com fonte própria e realce da tecla apertada.
-4. LIGA/DESL, tela de boas-vindas e diagnóstico (LIGA segurado).
+4. ~~LIGA/DESL, tela de boas-vindas e diagnóstico (LIGA segurado).~~ Feito;
+   falta a boas-vindas abrir as atividades.
 5. Atividades: Livro (gerador de respostas), Adição, Subtração,
    Multiplicação, Divisão, Aritmética, Operação, Siga-me, Memória tons,
    Número do meio, Adivinhe o número — com pontuação e músicas.
 
 ## Notas técnicas
 
-- **Otimização**: o `-SO3` do z88dk gerou código errado em
-  `display.c` (a composição dos segmentos sumia); o build usa `-SO2`.
+- **Compilador**: o zsdcc desta versão do z88dk gerou código errado duas
+  vezes em `display.c`. Com `-SO3`, a composição dos segmentos sumia. Mesmo
+  sem otimização, `if (a != b) { b = a; ... }` virou `sub (hl)` seguido de
+  `ld (b), a`, que guardava a diferença em vez do valor. O sccz80 compila
+  certo; o build usa `-clib=new -O2`.
+- **sccz80 e `uint8_t`**: em contas que misturam `uint8_t` e números
+  negativos, o sccz80 pode fazer a divisão sem sinal. Em `gerar_mascaras`
+  isso estragava as diagonais; ali tudo é `int16_t` explícito.
+- **Desenho do display**: em C (sccz80) uma célula levava ~135.000
+  T-states (2 quadros). A montagem e a cópia para a tela estão em
+  `display_asm.asm`: ~18.000 T-states, e as 7 células cabem em 2 quadros. As
+  máscaras de cada segmento são calculadas uma vez, em C, na inicialização.
+- **50/60 Hz**: `relogio_medir` conta voltas de um laço de 25 T-states
+  entre duas interrupções. No Spectrum 48K e no TK90X a 50 Hz dá ~2.772
+  voltas; a 60 Hz (TK90X brasileiro, 3,58 MHz) a conta dá ~2.390. O limiar
+  é 2.580. O ZEsarUX não emula quadros de 60 Hz (nem no TS2068), então esse
+  caminho só foi conferido pela conta.
 - **Som**: cada nota usa os parâmetros `p`/`n` da ROM original; o laço em
   `som_asm.asm` reproduz a frequência 1,5 MHz / (20p + 28). No TK90X
   (3,58 MHz) as notas saem ~2% mais agudas.

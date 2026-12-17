@@ -3,19 +3,23 @@
  *
  * Cada dígito ocupa uma célula de 24x32 pixels (3 bytes de largura,
  * alinhada a byte). O dígito em si tem ~17 pixels e é levemente
- * inclinado, como os LEDs do aparelho; os ~7 pixels livres à direita
- * ficam para os sinais especiais ('=' e '~') que o Pense Bem mostra
- * entre os dígitos.
+ * inclinado, como os LEDs do aparelho; os pixels livres à direita
+ * recebem os traços que o Pense Bem mostra entre os dígitos ('~' depois
+ * do dígito 2 e '=' depois do dígito 4).
  *
  * As máscaras de cada segmento são calculadas uma vez, em
- * display_iniciar(), a partir dos retângulos abaixo. Os segmentos
- * apagados aparecem com um pontilhado ralo, imitando o LED apagado
- * atrás do filtro vermelho.
+ * display_iniciar(), a partir das formas abaixo. Os segmentos apagados
+ * aparecem com um pontilhado ralo, imitando o LED apagado atrás do
+ * filtro vermelho.
+ *
+ * Regras de limpar, sinais especiais e piscar seguem o simulador JS
+ * (objeto Display de pensebem.js).
  */
 
 #include <arch/zx.h>
 #include <string.h>
 #include "display.h"
+#include "relogio.h"
 
 /* Posição do display na tela. */
 #define TOPO_PX        12      /* linha de pixel do topo dos dígitos */
@@ -30,91 +34,203 @@
 #define PAINEL_COL1    28
 
 #define ATTR_PAINEL    (PAPER_BLACK | INK_RED | BRIGHT)
-#define ATTR_GABINETE  (PAPER_WHITE | INK_BLACK)
 
+/*
+ * Forma de um segmento: nas linhas y0..y1 acende 'largura' pixels a
+ * partir de x, que vai de xi (na linha y0) a xf (na linha y1). Com
+ * xi == xf é um retângulo; com xi != xf, uma diagonal.
+ * Coordenadas sem inclinação, dentro da célula 24x32.
+ */
 typedef struct {
-    uint8_t y0, y1;   /* linhas, inclusive */
-    uint8_t x0, x1;   /* colunas sem inclinação, inclusive */
-} Retangulo;
+    uint16_t bit;
+    uint8_t y0, y1;
+    int8_t xi, xf;
+    uint8_t largura;
+} Forma;
 
-/* Geometria de cada segmento dentro da célula 24x32. */
-static const Retangulo geometria[7] = {
-    {  1,  3,  5, 13 },   /* a */
-    {  4, 13, 14, 16 },   /* b */
-    { 17, 26, 14, 16 },   /* c */
-    { 27, 29,  5, 13 },   /* d */
-    { 17, 26,  2,  4 },   /* e */
-    {  4, 13,  2,  4 },   /* f */
-    { 14, 16,  5, 13 },   /* g */
+static const Forma formas[] = {
+    { SEG_A,          1,  3,  3,  3, 9 },
+    { SEG_B,          4, 13, 12, 12, 3 },
+    { SEG_C,         17, 26, 12, 12, 3 },
+    { SEG_D,         27, 29,  3,  3, 9 },
+    { SEG_E,         17, 26,  0,  0, 3 },
+    { SEG_F,          4, 13,  0,  0, 3 },
+    { SEG_G,         14, 16,  3,  3, 9 },
+    { SEG_TRACO_SUP,  9, 11, 17, 17, 5 },
+    { SEG_TRACO_INF, 19, 21, 17, 17, 5 },
+    { SEG_VERT_SUP,   4, 12,  6,  6, 3 },
+    { SEG_VERT_INF,  18, 26,  6,  6, 3 },
+    /* Diagonais finas que saem dos cantos e convergem no centro (x = 7),
+     * formando o x e os raios do *. Espelhadas: pixel p <-> 14 - p. */
+    { SEG_DIAG_NO,    5, 13,  1,  5, 2 },
+    { SEG_DIAG_NE,    5, 13, 12,  8, 2 },
+    { SEG_DIAG_SO,   17, 25,  5,  1, 2 },
+    { SEG_DIAG_SE,   17, 25,  8, 12, 2 },
+    { SEG_PONTOS,     7,  9,  6,  6, 3 },     /* ponto de cima do ÷ */
+    { SEG_PONTOS,    21, 23,  6,  6, 3 },     /* ponto de baixo do ÷ */
 };
+#define N_FORMAS (sizeof(formas) / sizeof(formas[0]))
 
 /* Deslocamento para a direita de cada linha, dando a inclinação. */
 #define INCLINACAO(y) ((uint8_t)((29 - (y)) / 10))
 
-/* Linha de máscara de um segmento. */
+/* Segmentos de cada dígito (índice 1..7) que aparecem pontilhados quando
+ * apagados. Os segmentos extras do dígito 3 (sinais de operação) ficam
+ * escuros quando apagados: pontilhados, embolavam o dígito. */
+static const uint16_t pontilhaveis[DISPLAY_DIGITOS + 1] = {
+    0,
+    SEG_DIGITO,
+    SEG_DIGITO | SEG_TRACO_SUP,
+    SEG_DIGITO,
+    SEG_DIGITO | SEG_TRACO_SUP | SEG_TRACO_INF,
+    SEG_DIGITO,
+    SEG_DIGITO,
+    SEG_DIGITO,
+};
+
+/*
+ * Tabelas lidas pelo desenho em assembly (display_asm.asm); o sccz80 não
+ * acrescenta enchimento, então os deslocamentos abaixo são fixos.
+ *
+ * Linha de máscara (6 bytes): endereço da linha no buffer da célula,
+ * pontilhado daquela linha e os 3 bytes de pixels.
+ */
 typedef struct {
-    uint8_t y;
-    uint8_t m[CEL_BYTES];
+    uint8_t *destino;        /* +0 */
+    uint8_t pontos;          /* +2 */
+    uint8_t m[CEL_BYTES];    /* +3 */
 } LinhaMascara;
 
-#define MAX_LINHAS_MASCARA 64
+/* Forma já calculada (5 bytes): bit do segmento e suas linhas. */
+typedef struct {
+    uint16_t bit;            /* +0 */
+    LinhaMascara *linhas;    /* +2 */
+    uint8_t n;               /* +4 */
+} FormaPronta;
+
+/* Soma das alturas (y1 - y0 + 1) de todas as formas: hoje 115. */
+#define MAX_LINHAS_MASCARA 128
 static LinhaMascara mascara[MAX_LINHAS_MASCARA];
-static uint8_t inicio_seg[8];      /* índice da 1ª linha de cada segmento */
 
 /* Pontilhado do segmento apagado, por (y & 3). */
 static const uint8_t pontilhado[4] = { 0x88, 0x00, 0x22, 0x00 };
 
-static uint8_t conteudo[DISPLAY_DIGITOS + 1];
-static uint8_t celula[CEL_ALT][CEL_BYTES];
+static uint16_t conteudo[DISPLAY_DIGITOS + 1];   /* o que deve aparecer */
+static uint16_t desenhado[DISPLAY_DIGITOS + 1];  /* o que está na tela */
+static uint16_t pisca;                           /* bits PISCA_* */
+static uint8_t apagado;                          /* fase "apagada" do piscar */
+static uint8_t ligado = 1;
+
+/* Usados por display_asm.asm. */
+uint8_t celula[CEL_ALT * CEL_BYTES];             /* a célula montada */
+FormaPronta forma_pronta[N_FORMAS];
+uint8_t da_nformas;
+uint16_t da_segs;                                /* segmentos acesos */
+uint16_t da_fantasmas;                           /* segmentos pontilhados */
+uint8_t *da_tela;                                /* canto da célula na tela */
+
+extern void desenhar_asm(void);
 
 static void gerar_mascaras(void)
 {
-    uint8_t s, y, x, n = 0;
-    const Retangulo *r;
+    uint8_t f, y, i, n = 0;
+    int16_t x, px, dx, dy, passo;
+    const Forma *fm;
     LinhaMascara *l;
 
-    for (s = 0; s < 7; ++s) {
-        r = &geometria[s];
-        inicio_seg[s] = n;
-        for (y = r->y0; y <= r->y1; ++y, ++n) {
-            l = &mascara[n];
-            l->y = y;
+    /* Tudo em int16_t explícito: com uint8_t misturado, o sccz80 faz a
+     * divisão sem sinal e as diagonais para a esquerda (xf < xi) saíam
+     * com x enorme, escrevendo fora da máscara. */
+    for (f = 0; f < N_FORMAS; ++f) {
+        fm = &formas[f];
+        forma_pronta[f].bit = fm->bit;
+        forma_pronta[f].linhas = &mascara[n];
+        forma_pronta[f].n = 0;
+        dx = (int16_t)fm->xf - (int16_t)fm->xi;
+        dy = (int16_t)fm->y1 - (int16_t)fm->y0;
+        for (y = fm->y0; y <= fm->y1; ++y) {
+            if (n >= MAX_LINHAS_MASCARA)
+                break;      /* tabela cheia: aumente MAX_LINHAS_MASCARA */
+            l = &mascara[n++];
+            ++forma_pronta[f].n;
+            l->destino = &celula[(uint16_t)y * CEL_BYTES];
+            l->pontos = pontilhado[y & 3];
             l->m[0] = l->m[1] = l->m[2] = 0;
-            for (x = r->x0; x <= r->x1; ++x) {
-                uint8_t px = x + INCLINACAO(y);
-                l->m[px >> 3] |= 0x80 >> (px & 7);
+            /* x = xi + dx * (y - y0) / dy, arredondado para o mais próximo */
+            x = fm->xi;
+            if (dy != 0 && dx != 0) {
+                passo = (int16_t)(y - fm->y0);
+                if (dx > 0)
+                    x += (dx * passo + dy / 2) / dy;
+                else
+                    x -= (-dx * passo + dy / 2) / dy;
+            }
+            for (i = 0; i < fm->largura; ++i) {
+                px = x + (int16_t)i + (int16_t)INCLINACAO(y);
+                if (px >= 0 && px < CEL_BYTES * 8)
+                    l->m[(uint8_t)px >> 3] |= 0x80 >> ((uint8_t)px & 7);
             }
         }
     }
-    inicio_seg[7] = n;
+    da_nformas = N_FORMAS;
 }
 
-static void desenhar_celula(uint8_t pos, uint8_t segs)
+/* Monta a célula (formas acesas cheias, apagadas pontilhadas) e copia
+ * para a tela; o trabalho pesado fica em display_asm.asm. */
+static void desenhar_celula(uint8_t pos, uint16_t segs)
 {
-    uint8_t s, i, y, d;
-    uint8_t *tela;
-    const LinhaMascara *l;
+    if (ligado) {
+        da_segs = segs;
+        da_fantasmas = pontilhaveis[pos];
+    } else {
+        da_segs = da_fantasmas = 0;
+    }
+    da_tela = zx_pxy2saddr((COLUNA_DIG1 + (pos - 1) * CEL_BYTES) * 8, TOPO_PX);
+    desenhar_asm();
+}
 
-    memset(celula, 0, sizeof(celula));
+/* Segmentos visíveis agora, considerando o piscar. */
+static uint16_t visivel(uint8_t pos)
+{
+    uint16_t v = conteudo[pos];
 
-    for (s = 0; s < 7; ++s) {
-        uint8_t aceso = segs & (1 << s);
-        for (i = inicio_seg[s]; i < inicio_seg[s + 1]; ++i) {
-            l = &mascara[i];
-            d = aceso ? 0xFF : pontilhado[l->y & 3];
-            celula[l->y][0] |= l->m[0] & d;
-            celula[l->y][1] |= l->m[1] & d;
-            celula[l->y][2] |= l->m[2] & d;
+    if (apagado) {
+        if (pisca & (1 << (pos - 1)))
+            v &= ~SEG_DIGITO;
+        if (pisca & PISCA_ESPECIAL) {
+            if (pos == 3)
+                v = 0;
+            else if (pos == 2)
+                v &= ~SEG_TRACO_SUP;
         }
+        if ((pisca & PISCA_ESPECIAL2) && pos == 4)
+            v &= ~(SEG_TRACO_SUP | SEG_TRACO_INF);
     }
+    return v;
+}
 
-    tela = zx_pxy2saddr((COLUNA_DIG1 + (pos - 1) * CEL_BYTES) * 8, TOPO_PX);
-    for (y = 0; y < CEL_ALT; ++y) {
-        tela[0] = celula[y][0];
-        tela[1] = celula[y][1];
-        tela[2] = celula[y][2];
-        tela = zx_saddrpdown(tela);
+static void refrescar(uint8_t pos)
+{
+    uint16_t v = visivel(pos);
+    if (v != desenhado[pos]) {
+        desenhado[pos] = v;
+        desenhar_celula(pos, v);
     }
+}
+
+static void refrescar_tudo(void)
+{
+    uint8_t pos;
+    for (pos = 1; pos <= DISPLAY_DIGITOS; ++pos)
+        refrescar(pos);
+}
+
+static void mudar(uint8_t pos, uint16_t manter, uint16_t novos)
+{
+    if (pos < 1 || pos > DISPLAY_DIGITOS)
+        return;
+    conteudo[pos] = (conteudo[pos] & manter) | novos;
+    refrescar(pos);
 }
 
 void display_iniciar(void)
@@ -127,23 +243,26 @@ void display_iniciar(void)
         memset(zx_cxy2aaddr(PAINEL_COL0, lin), ATTR_PAINEL,
                PAINEL_COL1 - PAINEL_COL0 + 1);
 
-    memset(conteudo, 0xFF, sizeof(conteudo));   /* força o redesenho */
-    display_limpar();
+    memset(conteudo, 0, sizeof(conteudo));
+    memset(desenhado, 0xFF, sizeof(desenhado));   /* força o redesenho */
+    pisca = 0;
+    apagado = 0;
+    refrescar_tudo();
 }
 
-void display_limpar(void)
+void display_limpar_faixa(uint8_t ini, uint8_t fim)
 {
     uint8_t pos;
-    for (pos = 1; pos <= DISPLAY_DIGITOS; ++pos)
-        display_segmentos(pos, 0);
-}
 
-void display_segmentos(uint8_t pos, uint8_t segs)
-{
-    if (pos < 1 || pos > DISPLAY_DIGITOS || conteudo[pos] == segs)
-        return;
-    conteudo[pos] = segs;
-    desenhar_celula(pos, segs);
+    pisca = 0;
+    apagado = 0;
+    for (pos = ini; pos <= fim; ++pos)
+        display_caractere(pos, ' ');
+    if (fim - ini >= 3)
+        display_especial(' ');
+    if (fim - ini >= 5)
+        display_especial2(' ');
+    refrescar_tudo();   /* dígitos fora da faixa que estavam piscando */
 }
 
 /* Fonte de 7 segmentos, mesma forma da ROM original (6 com 'a', 9 com 'd'). */
@@ -158,13 +277,14 @@ void display_caractere(uint8_t pos, char c)
     if (c >= '0' && c <= '9')
         segs = fonte_digitos[c - '0'];
     else switch (c) {
-        case '-': segs = SEG_G; break;
+        case '-':
+        case '*': segs = SEG_G; break;
         case '_': segs = SEG_D; break;
         case 'E': segs = SEG_A | SEG_D | SEG_E | SEG_F | SEG_G; break;
         case 'L': segs = SEG_D | SEG_E | SEG_F; break;
         default:  segs = 0; break;
     }
-    display_segmentos(pos, segs);
+    mudar(pos, ~SEG_DIGITO, segs);
 }
 
 void display_numero(uint16_t n, uint8_t pos)
@@ -176,5 +296,80 @@ void display_numero(uint16_t n, uint8_t pos)
     } else {
         display_caractere(pos - 1, '0' + (n / 10) % 10);
         display_caractere(pos - 2, '0' + (n / 100) % 10);
+    }
+}
+
+void display_texto(const char *s, uint8_t pos)
+{
+    uint8_t n = strlen(s);
+    while (n--)
+        display_caractere(pos--, s[n]);
+}
+
+#define OPERADOR  (SEG_VERT_SUP | SEG_VERT_INF | SEG_DIAG_NO | SEG_DIAG_NE | \
+                   SEG_DIAG_SO | SEG_DIAG_SE | SEG_PONTOS)
+#define DIAGONAIS (SEG_DIAG_NO | SEG_DIAG_NE | SEG_DIAG_SO | SEG_DIAG_SE)
+#define VERTICAIS (SEG_VERT_SUP | SEG_VERT_INF)
+
+void display_especial(char c)
+{
+    uint16_t dig3 = 0;
+    uint16_t traco = 0;
+
+    switch (c) {
+        case '-': dig3 = SEG_G; break;
+        case '+': dig3 = SEG_G | VERTICAIS; break;
+        case 'x': dig3 = DIAGONAIS; break;
+        case '%': dig3 = SEG_G | SEG_PONTOS; break;
+        case '*': dig3 = SEG_G | VERTICAIS | DIAGONAIS; break;
+        case '#': dig3 = SEG_G | VERTICAIS | DIAGONAIS | SEG_PONTOS; break;
+        case '~': traco = SEG_TRACO_SUP; break;
+    }
+    /* O especial ocupa o dígito 3 inteiro e o traço depois do dígito 2. */
+    mudar(3, 0, dig3);
+    mudar(2, ~SEG_TRACO_SUP, traco);
+}
+
+void display_especial2(char c)
+{
+    uint16_t tracos = 0;
+
+    if (c == '=')
+        tracos = SEG_TRACO_SUP | SEG_TRACO_INF;
+    else if (c == '-')
+        tracos = SEG_TRACO_SUP;
+    mudar(4, ~(SEG_TRACO_SUP | SEG_TRACO_INF), tracos);
+}
+
+void display_piscar(uint16_t quais)
+{
+    pisca |= quais;
+    display_atualizar();
+}
+
+void display_parar_piscar(uint16_t quais)
+{
+    pisca &= ~quais;
+    if (!pisca)
+        apagado = 0;
+    refrescar_tudo();
+}
+
+void display_ligar(uint8_t sim)
+{
+    if (sim == ligado)
+        return;
+    ligado = sim;
+    memset(desenhado, 0xFF, sizeof(desenhado));   /* força o redesenho */
+    refrescar_tudo();
+}
+
+void display_atualizar(void)
+{
+    /* Como no simulador: a cada segundo, 300 ms apagado e 700 ms aceso. */
+    uint8_t fase = pisca && relogio_decimo < 3;
+    if (fase != apagado) {
+        apagado = fase;
+        refrescar_tudo();
     }
 }

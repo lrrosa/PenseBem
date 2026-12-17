@@ -62,9 +62,3 @@ void som_nota(char nota)
         }
     }
 }
-
-void som_musica(const char *notas_str)
-{
-    while (*notas_str)
-        som_nota(*notas_str++);
-}

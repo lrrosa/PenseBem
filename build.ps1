@@ -37,8 +37,10 @@ $fontes = Get-ChildItem src -File | Where-Object { $_.Extension -in '.c', '.asm'
 $opcoes = @(
     '+zx', '-vn',
     '-startup=31',                  # sem stdio: o jogo desenha tudo sozinho
-    # -SO3 gerou código errado em display.c (desenhar_celula); fique no -SO2.
-    '-clib=sdcc_iy', '-SO2', '--max-allocs-per-node200000',
+    # Compilador sccz80 (newlib). O zsdcc desta versão do z88dk gerou
+    # código errado duas vezes (display.c), inclusive sem otimização;
+    # ver "Notas técnicas" no README.
+    '-clib=new', '-O2',
     '-pragma-include:src/zpragma.inc',
     '-m',                           # gera o .map
     '-o', 'build/pensebem',
