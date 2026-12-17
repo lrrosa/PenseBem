@@ -1,0 +1,118 @@
+# Pense Bem para ZX Spectrum 48K / TK90X
+
+Simulador do **Pense Bem** (Tec Toy, versão brasileira do VTech Smart Start)
+para o ZX Spectrum 48K e o **TK90X**, escrito em C com o
+[z88dk](https://github.com/z88dk/z88dk).
+
+Baseado no simulador em JavaScript de Leandro Pereira
+([tia.mat.br/pense-bem](https://tia.mat.br/pense-bem/),
+[github.com/lpereira/Pense-Bem](https://github.com/lpereira/Pense-Bem)) e no
+disassembly do firmware original em `testes/smartstart-with-comments.asm`.
+
+## Estado atual
+
+Esqueleto: monta a tela com o display de LEDs (7 dígitos de 7 segmentos,
+inclinados, com os segmentos apagados visíveis), liga a interrupção IM2 e
+funciona como o **modo de diagnóstico** do aparelho: cada tecla mostra seu
+código no display e toca um bipe (1 a 9 tocam as notas da escala).
+
+## Compilar
+
+Requer o z88dk (por padrão em `G:\nethackNext\z88dk`) e PowerShell.
+
+```powershell
+.\build.ps1
+```
+
+Gera em `build\`:
+
+| Arquivo        | Para quê                                              |
+|----------------|-------------------------------------------------------|
+| `pensebem.tap` | emuladores, DivMMC/esxDOS etc. (com carregador BASIC) |
+| `pensebem.wav` | áudio da fita, para carregar num TK90X/Spectrum real  |
+
+Opções: `-Z88dk <pasta>` (ou a variável de ambiente `Z88DK`) e `-SemWav`.
+
+## Rodar
+
+- **Emulador**: abra `build\pensebem.tap` como máquina *ZX Spectrum 48k* ou
+  *Microdigital TK90X* (o ZEsarUX tem as duas).
+- **TK90X real**: digite `LOAD ""` e toque `build\pensebem.wav` no volume
+  alto, ligado à entrada EAR.
+
+## Teclado
+
+Mapeamento posicional: a fileira Q–P corresponde à fileira de teclas amarelas
+do aparelho, na mesma ordem.
+
+| Pense Bem                    | Spectrum / TK90X      | Código |
+|------------------------------|-----------------------|-------:|
+| A, B, C, D                   | A, B, C, D            |  1–4   |
+| ENTER                        | ENTER                 |   5    |
+| LIVRO                        | L                     |   6    |
+| DESL.                        | BREAK (CAPS + SPACE)  |   7    |
+| LIGA                         | SPACE                 |   8    |
+| +  −  ×  ÷                   | SYMBOL SHIFT + K J B V|  9–12  |
+| 0 (PAUSA) … 9                | 0 … 9                 | 13–22  |
+| Adição                       | Q                     |  23    |
+| Subtração                    | W                     |  24    |
+| Multiplicação                | E                     |  25    |
+| Divisão                      | R                     |  26    |
+| Aritmética                   | T                     |  27    |
+| Operação                     | Y                     |  28    |
+| Siga-me                      | U                     |  29    |
+| Memória tons                 | I                     |  30    |
+| Número do meio               | O                     |  31    |
+| Adivinhe o número            | P                     |  32    |
+
+O código é o que o modo de diagnóstico mostra no display.
+
+## Decisões de projeto
+
+- **Tela**: o aparelho completo — display de LEDs vermelhos no topo e o
+  teclado desenhado embaixo, com as cores reais; a tecla pressionada acende.
+- **Fidelidade**: onde o simulador JS e o aparelho real divergem, vale o
+  aparelho real (firmware e anotações em `testes/`): afinação original das
+  notas, revisão da seção 6 sorteando 1 pergunta por página de 5 etc.
+- **Hardware**: TK90X real e emuladores. Nada depende da ROM (teclado lido
+  direto na porta 0xFE, fonte e gráficos próprios, IM2 própria), e os tempos
+  vão se adaptar a 50 Hz ou 60 Hz.
+
+## Organização
+
+```
+build.ps1          compilação
+src/zpragma.inc    configuração do CRT (mapa de memória)
+src/main.c         inicialização, interrupção IM2, laço principal
+src/display.c/.h   display de LEDs de 7 segmentos
+src/teclado.c/.h   leitura do teclado -> teclas do Pense Bem
+src/som.c/.h       notas e músicas no beeper
+src/som_asm.asm    laço de geração de som
+testes/            pesquisa: disassembly, tabelas de respostas, fotos
+```
+
+Mapa de memória: tabela IM2 em `0x8000`, salto da interrupção em `0x8181`,
+programa a partir de `0x8184` (tudo fora da RAM contendida), pilha no topo.
+
+## Roteiro
+
+1. Display completo: sinal da operação no dígito 3 (+ − × ÷), `=` e `~` entre
+   dígitos, piscar.
+2. Relógio de 100 ms (5 quadros a 50 Hz, 6 a 60 Hz) com detecção automática.
+3. Teclado desenhado na tela com fonte própria e realce da tecla apertada.
+4. LIGA/DESL, tela de boas-vindas e diagnóstico (LIGA segurado).
+5. Atividades: Livro (gerador de respostas), Adição, Subtração,
+   Multiplicação, Divisão, Aritmética, Operação, Siga-me, Memória tons,
+   Número do meio, Adivinhe o número — com pontuação e músicas.
+
+## Notas técnicas
+
+- **Otimização**: o `-SO3` do z88dk gerou código errado em
+  `display.c` (a composição dos segmentos sumia); o build usa `-SO2`.
+- **Som**: cada nota usa os parâmetros `p`/`n` da ROM original; o laço em
+  `som_asm.asm` reproduz a frequência 1,5 MHz / (20p + 28). No TK90X
+  (3,58 MHz) as notas saem ~2% mais agudas.
+- **Gerador de respostas**: a fórmula do simulador JS
+  (`getAnswerForQuestion`, em `gerador de respostas Pense Bem.txt`) dá as
+  mesmas 14.850 respostas (99 livros × 150 perguntas) que as tabelas de
+  `testes/pensebem_respostas.py`.

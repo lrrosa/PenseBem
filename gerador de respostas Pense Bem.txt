@@ -1,0 +1,13 @@
+Eis aqui o mistério dos livros do Pense Bem. Não é um LFSR, é um LCG. E o negócio usa parte do código como tabela mesmo, como eu suspeitava!
+Aqui tá uma versão em JS do LCG do Pense Bem, já atualizada no simulador:
+
+
+JavaScript
+
+getAnswerForQuestion(bookCode, questionNumber) {
+  const section = Math.floor((questionNumber - 1) / 30) + 1;
+  const multiplier = 2 * (questionNumber > 30 * section - 15 ? section + 1 : section) - 1;
+  const remainder = (multiplier * ((questionNumber + Math.floor(bookCode / 10)) % 100)) % 100 % 16;
+
+  return "CDDBAADCBDAADCBB"[remainder];
+},

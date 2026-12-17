@@ -1,0 +1,19 @@
+# Saída da compilação
+build/
+zcc_opt.def
+*.tap
+*.wav
+*.sna
+*.z80
+*.bin
+*.map
+*.lis
+*.sym
+*.o
+
+# Configuração local do Claude Code
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.pyc
