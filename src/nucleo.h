@@ -26,6 +26,9 @@ extern const Atividade ativ_desligado;
 extern const Atividade ativ_boas_vindas;
 extern const Atividade ativ_diagnostico;
 
+/* Atividades do aparelho (um arquivo cada). */
+extern const Atividade ativ_livro;
+
 /* Roda para sempre, começando pela atividade dada. */
 void nucleo_executar(const Atividade *primeira);
 
@@ -34,6 +37,16 @@ void nucleo_trocar(const Atividade *a);
 
 /* Espera 'decimos' passos de 100 ms. Teclas comuns são descartadas. */
 void esperar(uint8_t decimos);
+
+/*
+ * Para atividades escritas em sequência (iniciar() que nunca retorna):
+ * ler_tecla() espera o próximo quadro e devolve a tecla apertada nele,
+ * ou TECLA_NENHUMA; esperar_tecla() espera até haver uma. Fora das
+ * atividades com ATIV_TODAS_TECLAS, as teclas de atividade (amarelas e
+ * LIVRO) dão o bipe agudo e não são devolvidas.
+ */
+uint8_t ler_tecla(void);
+uint8_t esperar_tecla(void);
 
 /* Toca uma música (notas de som.h) ou uma só nota. */
 void tocar(const char *musica);

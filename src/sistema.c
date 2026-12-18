@@ -45,6 +45,8 @@ static void boas_vindas_tecla(uint8_t t)
         tocar_nota(nota_do_digito[TECLA_DIGITO(t)]);
         display_limpar();
         boas_vindas_aguardar();
+    } else if (t == TECLA_LIVRO) {
+        nucleo_trocar(&ativ_livro);
     } else {
         /* Atividades ainda não implementadas e demais teclas. */
         tocar_nota('c');

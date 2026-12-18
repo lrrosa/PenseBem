@@ -16,6 +16,7 @@ void som_nota(char nota);
 
 /* Músicas do aparelho (tocar com tocar(), em nucleo.h). */
 #define MUSICA_BOAS_VINDAS   "egage"
+#define MUSICA_ATIVIDADE     "egage"   /* ao escolher uma atividade */
 #define MUSICA_CERTO         "gCC"
 #define MUSICA_ERRADO        "ecp"
 #define MUSICA_FALHOU        "egecp"

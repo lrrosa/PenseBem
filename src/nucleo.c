@@ -59,6 +59,38 @@ void nucleo_servico(void)
     }
 }
 
+/* Descarta (com o bipe agudo) as teclas de atividade fora das
+ * boas-vindas: não se troca de atividade direto, como no aparelho. */
+static uint8_t tecla_permitida(uint8_t t)
+{
+    if ((t >= TECLA_ADICAO || t == TECLA_LIVRO) &&
+        !(atual->opcoes & ATIV_TODAS_TECLAS)) {
+        tocar_nota('h');
+        return TECLA_NENHUMA;
+    }
+    return t;
+}
+
+uint8_t ler_tecla(void)
+{
+    uint8_t t;
+
+    intrinsic_halt();
+    nucleo_servico();
+    t = tecla_nova;
+    tecla_nova = TECLA_NENHUMA;
+    return t ? tecla_permitida(t) : TECLA_NENHUMA;
+}
+
+uint8_t esperar_tecla(void)
+{
+    uint8_t t;
+
+    while (!(t = ler_tecla()))
+        ;
+    return t;
+}
+
 void esperar(uint8_t decimos)
 {
     uint8_t inicio = relogio_ticks;
@@ -98,19 +130,12 @@ void nucleo_executar(const Atividade *primeira)
     atual->iniciar();
 
     for (;;) {
-        intrinsic_halt();
-        nucleo_servico();
-        t = tecla_nova;
-        tecla_nova = TECLA_NENHUMA;
-        if (t == TECLA_NENHUMA || !atual->tecla)
+        if (!atual->tecla) {
+            esperar(1);             /* ignora o teclado (desligado) */
             continue;
-        /* Fora das boas-vindas não se troca de atividade direto. */
-        if (t >= TECLA_ADICAO || t == TECLA_LIVRO) {
-            if (!(atual->opcoes & ATIV_TODAS_TECLAS)) {
-                tocar_nota('h');
-                continue;
-            }
         }
-        atual->tecla(t);
+        t = ler_tecla();
+        if (t != TECLA_NENHUMA)
+            atual->tecla(t);
     }
 }

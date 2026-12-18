@@ -11,8 +11,8 @@ disassembly do firmware original em `testes/smartstart-with-comments.asm`.
 
 ## Estado atual
 
-O aparelho liga, desliga e tem a tela de boas-vindas e o modo de
-diagnóstico; as atividades ainda não existem.
+O aparelho liga, desliga e tem a tela de boas-vindas, o modo de
+diagnóstico e a primeira atividade, o Livro; as outras ainda não existem.
 
 - **Display**: 7 dígitos de 7 segmentos inclinados, com os segmentos
   apagados visíveis em pontilhado; sinal da operação no dígito 3
@@ -26,6 +26,15 @@ diagnóstico; as atividades ainda não existem.
 - **Diagnóstico**: segure LIGA por 2 segundos. Acende todos os segmentos,
   varre os dígitos 1–9 com os símbolos e as notas e depois mostra o código
   de cada tecla apertada (tabela abaixo).
+- **Livro** (L nas boas-vindas): `L` e o `-` piscando pedem o código BBS
+  (livro 01–99, seção 1–6) e ENTER confirma; código inválido toca a
+  música de erro e pede de novo. Cada pergunta mostra o número nos
+  dígitos 1–3 e um `_` para cada resposta A–D nos dígitos 4–7. Três
+  tentativas por pergunta; acerto pisca o `_` certo, erro mostra o `_`
+  escolhido e, na terceira, pisca o certo. Seções 1–5 são as perguntas
+  1–30, …, 121–150; a 6 é a revisão, com uma pergunta sorteada de cada
+  página de 5. No fim, os pontos (até 90, menos 1 por tentativa errada)
+  piscam com a música da faixa e o aparelho pede outro livro.
 - **DESL** (CAPS + SPACE) apaga o display em qualquer atividade.
 - **Teclado na tela**: o aparelho inteiro, com o desenho do simulador
   como referência. A tecla apertada fica com as cores invertidas; nas
@@ -112,8 +121,10 @@ src/zpragma.inc    configuração do CRT (mapa de memória)
 src/main.c         inicialização
 src/relogio.c/.h   interrupção IM2, décimos de segundo, detecção 50/60 Hz
 src/relogio_asm.asm  medida da duração de um quadro
-src/nucleo.c/.h    troca de atividades, LIGA/DESL, esperar, tocar
+src/nucleo.c/.h    troca de atividades, LIGA/DESL, esperar, tocar, ler teclas
 src/sistema.c      atividades desligado, boas-vindas e diagnóstico
+src/comum.c/.h     entrada de número, sorteio, pontuação e placar final
+src/livro.c        atividade Livro (respostas dos livros)
 src/display.c/.h   display de LEDs: segmentos, sinais especiais, piscar
 src/display_asm.asm  montagem de uma célula do display e cópia para a tela
 src/teclado.c/.h   leitura do teclado -> teclas do Pense Bem
@@ -137,10 +148,11 @@ programa a partir de `0x8184` (tudo fora da RAM contendida), pilha no topo.
 3. ~~Teclado desenhado na tela com fonte própria e realce da tecla
    apertada.~~ Feito.
 4. ~~LIGA/DESL, tela de boas-vindas e diagnóstico (LIGA segurado).~~ Feito;
-   falta a boas-vindas abrir as atividades.
-5. Atividades: Livro (gerador de respostas), Adição, Subtração,
-   Multiplicação, Divisão, Aritmética, Operação, Siga-me, Memória tons,
-   Número do meio, Adivinhe o número — com pontuação e músicas.
+   a boas-vindas abre o Livro, e as outras atividades à medida que forem
+   feitas.
+5. Atividades, com pontuação e músicas: ~~Livro~~ (feito), Adição,
+   Subtração, Multiplicação, Divisão, Aritmética, Operação, Siga-me,
+   Memória tons, Número do meio, Adivinhe o número.
 
 ## Notas técnicas
 
@@ -180,4 +192,7 @@ programa a partir de `0x8184` (tudo fora da RAM contendida), pilha no topo.
 - **Gerador de respostas**: a fórmula do simulador JS
   (`getAnswerForQuestion`, em `gerador de respostas Pense Bem.txt`) dá as
   mesmas 14.850 respostas (99 livros × 150 perguntas) que as tabelas de
-  `testes/pensebem_respostas.py`.
+  `testes/pensebem_respostas.py`; `livro.c` usa a fórmula, que cabe em
+  poucas linhas. Na revisão (seção 6) o simulador sorteia qualquer
+  pergunta de 1 a 150; aqui vale o que se observou no aparelho real, uma
+  pergunta de cada página de 5.

@@ -1,0 +1,95 @@
+/*
+ * Peças comuns às atividades: entrada de número, sorteio e pontuação.
+ */
+
+#include "comum.h"
+#include "display.h"
+#include "nucleo.h"
+#include "relogio.h"
+#include "som.h"
+#include "teclado.h"
+
+uint16_t pedir_numero(uint8_t pos, uint8_t digitos)
+{
+    char entrada[4];
+    uint16_t valor;
+    uint8_t i, t;
+    uint8_t vazio = 1;
+
+    for (i = 0; i < digitos; ++i)
+        entrada[i] = ' ';
+    entrada[digitos] = 0;
+
+    display_limpar_faixa(pos - digitos + 1, pos);
+    display_caractere(pos, '-');
+    display_piscar((uint16_t)1 << (pos - 1));
+
+    for (;;) {
+        t = esperar_tecla();
+        if (t == TECLA_ENTER) {
+            if (!vazio)
+                break;
+            tocar_nota('h');
+        } else if (TECLA_E_DIGITO(t)) {
+            vazio = 0;
+            for (i = 1; i < digitos; ++i)
+                entrada[i - 1] = entrada[i];
+            entrada[digitos - 1] = '0' + TECLA_DIGITO(t);
+            display_parar_piscar(PISCA_TUDO);
+            display_texto(entrada, pos);
+            tocar_nota('c');
+        } else {
+            tocar_nota('h');
+        }
+    }
+
+    valor = 0;
+    for (i = 0; i < digitos; ++i)
+        valor = valor * 10 + (entrada[i] == ' ' ? 0 : entrada[i] - '0');
+    return valor;
+}
+
+/* Xorshift de 16 bits, misturado com o contador de quadros a cada
+ * sorteio: como os sorteios vêm depois de teclas apertadas, o momento
+ * do aperto varia a sequência. */
+static uint16_t semente = 0xACE1;
+
+uint8_t sortear(uint8_t n)
+{
+    semente ^= relogio_quadros;
+    if (!semente)
+        semente = 1;
+    semente ^= semente << 7;
+    semente ^= semente >> 9;
+    semente ^= semente << 8;
+    return (uint8_t)((semente >> 4) % n);
+}
+
+uint8_t penalidade(uint8_t tentativas, uint8_t perguntas)
+{
+    if (perguntas == 30)
+        return tentativas < 3 ? tentativas : 3;
+    return tentativas >= 3 ? 10 : tentativas * 3;
+}
+
+void placar_final(uint8_t pontos)
+{
+    const char *musica;
+
+    display_limpar();
+    if (pontos == 0)
+        display_caractere(5, 'E');
+    display_numero(pontos, 7);
+    display_piscar(PISCA_TUDO);
+
+    if (pontos >= 75)
+        musica = MUSICA_VENCEDOR;
+    else if (pontos >= 50)
+        musica = MUSICA_NIVEL_2;
+    else if (pontos >= 25)
+        musica = MUSICA_NIVEL_1;
+    else
+        musica = MUSICA_NIVEL_0;
+    tocar(musica);
+    esperar(30);
+}
