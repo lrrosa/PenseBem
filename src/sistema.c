@@ -9,6 +9,12 @@
 #include "som.h"
 #include "teclado.h"
 
+/* Atividade de cada tecla amarela (NULL = ainda não existe). */
+static const Atividade *const atividade_da_tecla[10] = {
+    &ativ_adicao, &ativ_subtracao, &ativ_multiplicacao, &ativ_divisao,
+    &ativ_aritmetica, &ativ_operacao, 0, 0, 0, 0
+};
+
 /* Nota de cada tecla numérica (0 = pausa). */
 static const char nota_do_digito[10] = { 'p', 'c', 'd', 'e', 'f', 'g', 'a', 'b', 'C', 'D' };
 
@@ -47,6 +53,8 @@ static void boas_vindas_tecla(uint8_t t)
         boas_vindas_aguardar();
     } else if (t == TECLA_LIVRO) {
         nucleo_trocar(&ativ_livro);
+    } else if (t >= TECLA_ADICAO && atividade_da_tecla[t - TECLA_ADICAO]) {
+        nucleo_trocar(atividade_da_tecla[t - TECLA_ADICAO]);
     } else {
         /* Atividades ainda não implementadas e demais teclas. */
         tocar_nota('c');

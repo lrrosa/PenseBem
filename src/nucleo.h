@@ -26,8 +26,14 @@ extern const Atividade ativ_desligado;
 extern const Atividade ativ_boas_vindas;
 extern const Atividade ativ_diagnostico;
 
-/* Atividades do aparelho (um arquivo cada). */
-extern const Atividade ativ_livro;
+/* Atividades do aparelho. */
+extern const Atividade ativ_livro;              /* livro.c */
+extern const Atividade ativ_adicao;             /* aritmetica.c */
+extern const Atividade ativ_subtracao;
+extern const Atividade ativ_multiplicacao;
+extern const Atividade ativ_divisao;
+extern const Atividade ativ_aritmetica;
+extern const Atividade ativ_operacao;
 
 /* Roda para sempre, começando pela atividade dada. */
 void nucleo_executar(const Atividade *primeira);

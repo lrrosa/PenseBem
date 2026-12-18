@@ -7,7 +7,8 @@
  * aparelho real faz; ver testes/pensebem_respostas.py). Para cada
  * pergunta: 'L' some, o número aparece nos dígitos 1-3 e os quatro '_'
  * nos dígitos 4-7 são as respostas A, B, C e D. Três tentativas por
- * pergunta; 30 perguntas valem até 90 pontos.
+ * pergunta; começa com 90 pontos e perde 1 por tentativa errada, mas
+ * um jogo sem nenhum erro vale 100 (como na ROM).
  */
 
 #include "comum.h"
@@ -21,6 +22,7 @@
 
 static uint8_t livro;
 static uint8_t secao;
+static uint8_t perfeito;            /* nenhuma tentativa errada */
 
 /*
  * A resposta certa da pergunta q (1..150) do livro. Fórmula do
@@ -87,8 +89,10 @@ static void escolher_livro(void)
 static uint8_t responder(void)
 {
     uint8_t k, q, t, tentativas;
-    uint8_t pontos = 3 * PERGUNTAS;
+    uint8_t pontos = 90;
     char certa, letra;
+
+    perfeito = 1;
 
     for (k = 0; k < PERGUNTAS; ++k) {
         q = numero_da_pergunta(k);
@@ -109,6 +113,7 @@ static uint8_t responder(void)
                 esperar(10);
                 break;
             }
+            perfeito = 0;
             if (++tentativas >= TENTATIVAS) {
                 marcar(q, certa, 1);
                 tocar(MUSICA_FALHOU);
@@ -122,17 +127,20 @@ static uint8_t responder(void)
             esperar(10);
             mostrar_pergunta(q);
         }
-        pontos -= penalidade(tentativas, PERGUNTAS);
+        pontos -= penalidade(tentativas, 1);
     }
     return pontos;
 }
 
 static void livro_iniciar(void)
 {
+    uint8_t pontos;
+
     tocar(MUSICA_ATIVIDADE);
     for (;;) {
         escolher_livro();
-        placar_final(responder());
+        pontos = responder();       /* antes de ler 'perfeito' */
+        placar_final(pontos, perfeito);
         display_limpar();
     }
 }

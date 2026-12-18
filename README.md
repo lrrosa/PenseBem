@@ -12,7 +12,8 @@ disassembly do firmware original em `testes/smartstart-with-comments.asm`.
 ## Estado atual
 
 O aparelho liga, desliga e tem a tela de boas-vindas, o modo de
-diagnóstico e a primeira atividade, o Livro; as outras ainda não existem.
+diagnóstico, o Livro e as seis atividades de contas; faltam Siga-me,
+Memória tons, Número do meio e Adivinhe o número.
 
 - **Display**: 7 dígitos de 7 segmentos inclinados, com os segmentos
   apagados visíveis em pontilhado; sinal da operação no dígito 3
@@ -33,8 +34,16 @@ diagnóstico e a primeira atividade, o Livro; as outras ainda não existem.
   tentativas por pergunta; acerto pisca o `_` certo, erro mostra o `_`
   escolhido e, na terceira, pisca o certo. Seções 1–5 são as perguntas
   1–30, …, 121–150; a 6 é a revisão, com uma pergunta sorteada de cada
-  página de 5. No fim, os pontos (até 90, menos 1 por tentativa errada)
-  piscam com a música da faixa e o aparelho pede outro livro.
+  página de 5. No fim, os pontos (90, menos 1 por tentativa errada, ou
+  100 se não errou nenhuma) piscam com a música da faixa e o aparelho
+  pede outro livro.
+- **Adição, Subtração, Multiplicação, Divisão, Aritmética** (Q, W, E, R,
+  T nas boas-vindas): 10 contas `aa ± b =` (aa de 0 a 98, b de 0 a 8) com
+  a resposta digitada nos dígitos 5–7 e ENTER; a Aritmética sorteia os
+  quatro sinais. Três tentativas por conta; depois a conta certa pisca.
+  Pontos: 100, menos 4 por tentativa errada ou 10 se errou as três.
+- **Operação** (Y): a conta vem com o resultado e o `#` piscando no lugar
+  do sinal; a resposta é uma das teclas + − × ÷ (SYMBOL + K J B V).
 - **DESL** (CAPS + SPACE) apaga o display em qualquer atividade.
 - **Teclado na tela**: o aparelho inteiro, com o desenho do simulador
   como referência. A tecla apertada fica com as cores invertidas; nas
@@ -125,6 +134,7 @@ src/nucleo.c/.h    troca de atividades, LIGA/DESL, esperar, tocar, ler teclas
 src/sistema.c      atividades desligado, boas-vindas e diagnóstico
 src/comum.c/.h     entrada de número, sorteio, pontuação e placar final
 src/livro.c        atividade Livro (respostas dos livros)
+src/aritmetica.c   Adição, Subtração, Multiplicação, Divisão, Aritmética, Operação
 src/display.c/.h   display de LEDs: segmentos, sinais especiais, piscar
 src/display_asm.asm  montagem de uma célula do display e cópia para a tela
 src/teclado.c/.h   leitura do teclado -> teclas do Pense Bem
@@ -150,8 +160,8 @@ programa a partir de `0x8184` (tudo fora da RAM contendida), pilha no topo.
 4. ~~LIGA/DESL, tela de boas-vindas e diagnóstico (LIGA segurado).~~ Feito;
    a boas-vindas abre o Livro, e as outras atividades à medida que forem
    feitas.
-5. Atividades, com pontuação e músicas: ~~Livro~~ (feito), Adição,
-   Subtração, Multiplicação, Divisão, Aritmética, Operação, Siga-me,
+5. Atividades, com pontuação e músicas: ~~Livro, Adição, Subtração,
+   Multiplicação, Divisão, Aritmética, Operação~~ (feitas), Siga-me,
    Memória tons, Número do meio, Adivinhe o número.
 
 ## Notas técnicas
@@ -189,6 +199,15 @@ programa a partir de `0x8184` (tudo fora da RAM contendida), pilha no topo.
 - **Som**: cada nota usa os parâmetros `p`/`n` da ROM original; o laço em
   `som_asm.asm` reproduz a frequência 1,5 MHz / (20p + 28). No TK90X
   (3,58 MHz) as notas saem ~2% mais agudas.
+- **Pontuação**: segue a ROM (`testes/smartstart-with-comments.asm`), não
+  o simulador JS. A ROM guarda os pontos num byte BCD que começa em 90 no
+  Livro e em 00 nas outras atividades (isto é, 100 menos as penalidades,
+  módulo 100). A penalidade é 1 por tentativa errada no Livro; nas outras,
+  4 por tentativa e 10 se errou as três. Um jogo sem nenhum erro mostra
+  100 com a música de vencedor. O simulador começa todas em 90, desconta
+  3 por tentativa e mostra `E` com zero pontos: o 0x0E que ele leu como
+  `E` é o índice do `1` (do 100) na tabela de caracteres da ROM. O
+  sorteio das contas segue o simulador.
 - **Gerador de respostas**: a fórmula do simulador JS
   (`getAnswerForQuestion`, em `gerador de respostas Pense Bem.txt`) dá as
   mesmas 14.850 respostas (99 livros × 150 perguntas) que as tabelas de

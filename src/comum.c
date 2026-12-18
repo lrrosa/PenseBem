@@ -65,24 +65,29 @@ uint8_t sortear(uint8_t n)
     return (uint8_t)((semente >> 4) % n);
 }
 
-uint8_t penalidade(uint8_t tentativas, uint8_t perguntas)
+uint8_t penalidade(uint8_t tentativas, uint8_t livro)
 {
-    if (perguntas == 30)
-        return tentativas < 3 ? tentativas : 3;
-    return tentativas >= 3 ? 10 : tentativas * 3;
+    if (livro)
+        return tentativas;
+    return tentativas >= 3 ? 10 : tentativas * 4;
 }
 
-void placar_final(uint8_t pontos)
+/*
+ * Na ROM a pontuação é um byte BCD que começa em 90 (Livro) ou 0 (as
+ * outras, isto é, 100 menos as penalidades, módulo 100); o "100" do jogo
+ * perfeito é um caso à parte. O simulador JS começa todas em 90, desconta
+ * 3 por tentativa e mostra 'E' com zero pontos: o 0x0E que ele leu como
+ * 'E' é o '1' do 100 na tabela de caracteres da ROM.
+ */
+void placar_final(uint8_t pontos, uint8_t perfeito)
 {
     const char *musica;
 
     display_limpar();
-    if (pontos == 0)
-        display_caractere(5, 'E');
-    display_numero(pontos, 7);
+    display_numero(perfeito ? 100 : pontos, 7);
     display_piscar(PISCA_TUDO);
 
-    if (pontos >= 75)
+    if (perfeito || pontos >= 75)
         musica = MUSICA_VENCEDOR;
     else if (pontos >= 50)
         musica = MUSICA_NIVEL_2;
