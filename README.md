@@ -12,8 +12,8 @@ disassembly do firmware original em `testes/smartstart-with-comments.asm`.
 ## Estado atual
 
 O aparelho liga, desliga e tem a tela de boas-vindas, o modo de
-diagnóstico, o Livro e as seis atividades de contas; faltam Siga-me,
-Memória tons, Número do meio e Adivinhe o número.
+diagnóstico, o Livro, as seis atividades de contas, o Siga-me e o
+Memória tons; faltam Número do meio e Adivinhe o número.
 
 - **Display**: 7 dígitos de 7 segmentos inclinados, com os segmentos
   apagados visíveis em pontilhado; sinal da operação no dígito 3
@@ -34,9 +34,8 @@ Memória tons, Número do meio e Adivinhe o número.
   tentativas por pergunta; acerto pisca o `_` certo, erro mostra o `_`
   escolhido e, na terceira, pisca o certo. Seções 1–5 são as perguntas
   1–30, …, 121–150; a 6 é a revisão, com uma pergunta sorteada de cada
-  página de 5. No fim, os pontos (90, menos 1 por tentativa errada, ou
-  100 se não errou nenhuma) piscam com a música da faixa e o aparelho
-  pede outro livro.
+  página de 5. Pontos: 90, menos 1 por tentativa errada, ou 100 se não
+  errou nenhuma.
 - **Adição, Subtração, Multiplicação, Divisão, Aritmética** (Q, W, E, R,
   T nas boas-vindas): 10 contas `aa ± b =` (aa de 0 a 98, b de 0 a 8) com
   a resposta digitada nos dígitos 5–7 e ENTER; a Aritmética sorteia os
@@ -44,6 +43,17 @@ Memória tons, Número do meio e Adivinhe o número.
   Pontos: 100, menos 4 por tentativa errada ou 10 se errou as três.
 - **Operação** (Y): a conta vem com o resultado e o `#` piscando no lugar
   do sinal; a resposta é uma das teclas + − × ÷ (SYMBOL + K J B V).
+- **Fim de jogo** (Livro e contas): a música da faixa de pontos toca com
+  o display apagado, depois os pontos aparecem nos dígitos 5–7 e ficam
+  até a próxima tecla; o aparelho volta à escolha de atividade, como nas
+  boas-vindas mas sem a música.
+- **Siga-me** (U): o aparelho toca uma sequência de notas (teclas 1–9) que
+  cresce uma por rodada, mostrando cada algarismo; o jogador repete. Erro
+  toca a música de erro e repete a sequência. Com 15 notas certas, toca a
+  música de vencedor e volta à escolha de atividade com o `*`.
+- **Memória tons** (I): as teclas 0–9 tocam e gravam até 31 notas (0 é a
+  pausa); ENTER toca a gravação. Depois de tocar, a próxima nota começa
+  outra gravação, e ENTER de novo repete a mesma.
 - **DESL** (CAPS + SPACE) apaga o display em qualquer atividade.
 - **Teclado na tela**: o aparelho inteiro, com o desenho do simulador
   como referência. A tecla apertada fica com as cores invertidas; nas
@@ -135,6 +145,7 @@ src/sistema.c      atividades desligado, boas-vindas e diagnóstico
 src/comum.c/.h     entrada de número, sorteio, pontuação e placar final
 src/livro.c        atividade Livro (respostas dos livros)
 src/aritmetica.c   Adição, Subtração, Multiplicação, Divisão, Aritmética, Operação
+src/tons.c         Siga-me e Memória tons
 src/display.c/.h   display de LEDs: segmentos, sinais especiais, piscar
 src/display_asm.asm  montagem de uma célula do display e cópia para a tela
 src/teclado.c/.h   leitura do teclado -> teclas do Pense Bem
@@ -158,11 +169,10 @@ programa a partir de `0x8184` (tudo fora da RAM contendida), pilha no topo.
 3. ~~Teclado desenhado na tela com fonte própria e realce da tecla
    apertada.~~ Feito.
 4. ~~LIGA/DESL, tela de boas-vindas e diagnóstico (LIGA segurado).~~ Feito;
-   a boas-vindas abre o Livro, e as outras atividades à medida que forem
-   feitas.
+   a boas-vindas abre as atividades já feitas.
 5. Atividades, com pontuação e músicas: ~~Livro, Adição, Subtração,
-   Multiplicação, Divisão, Aritmética, Operação~~ (feitas), Siga-me,
-   Memória tons, Número do meio, Adivinhe o número.
+   Multiplicação, Divisão, Aritmética, Operação, Siga-me, Memória
+   tons~~ (feitas), Número do meio, Adivinhe o número.
 
 ## Notas técnicas
 
@@ -208,6 +218,12 @@ programa a partir de `0x8184` (tudo fora da RAM contendida), pilha no topo.
   3 por tentativa e mostra `E` com zero pontos: o 0x0E que ele leu como
   `E` é o índice do `1` (do 100) na tabela de caracteres da ROM. O
   sorteio das contas segue o simulador.
+- **Fim de jogo e Siga-me**: também seguem a ROM. Depois do placar a ROM
+  salta para o laço de escolha de atividade das boas-vindas (o simulador
+  recomeça a mesma atividade em 3 s); o Siga-me termina com 15 notas (o
+  simulador com 16) e volta ao `*`; o Memória tons grava até 31 notas.
+  As notas sorteadas no Siga-me (teclas 1–9) e os tempos de espera seguem
+  o simulador, que sorteia 0–9 com as notas deslocadas.
 - **Gerador de respostas**: a fórmula do simulador JS
   (`getAnswerForQuestion`, em `gerador de respostas Pense Bem.txt`) dá as
   mesmas 14.850 respostas (99 livros × 150 perguntas) que as tabelas de

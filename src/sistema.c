@@ -4,6 +4,7 @@
  */
 
 #include <string.h>
+#include "comum.h"
 #include "display.h"
 #include "nucleo.h"
 #include "som.h"
@@ -12,11 +13,9 @@
 /* Atividade de cada tecla amarela (NULL = ainda não existe). */
 static const Atividade *const atividade_da_tecla[10] = {
     &ativ_adicao, &ativ_subtracao, &ativ_multiplicacao, &ativ_divisao,
-    &ativ_aritmetica, &ativ_operacao, 0, 0, 0, 0
+    &ativ_aritmetica, &ativ_operacao, &ativ_siga_me, &ativ_memoria_tons,
+    0, 0
 };
-
-/* Nota de cada tecla numérica (0 = pausa). */
-static const char nota_do_digito[10] = { 'p', 'c', 'd', 'e', 'f', 'g', 'a', 'b', 'C', 'D' };
 
 /* ---------------------------------------------------------------- */
 /* Desligado: display escuro; só LIGA funciona (tratado no núcleo). */
@@ -63,6 +62,22 @@ static void boas_vindas_tecla(uint8_t t)
 
 const Atividade ativ_boas_vindas = {
     boas_vindas_iniciar, boas_vindas_tecla, ATIV_TODAS_TECLAS
+};
+
+/* Fim de jogo: na ROM, as atividades voltam ao laço de escolha das
+ * boas-vindas sem tocar a música; depois de um placar ele continua no
+ * display até a próxima tecla. */
+static void escolha_iniciar(void)
+{
+}
+
+const Atividade ativ_escolha = {
+    escolha_iniciar, boas_vindas_tecla,
+    ATIV_TODAS_TECLAS | ATIV_MANTEM_DISPLAY
+};
+
+const Atividade ativ_aguardando = {
+    boas_vindas_aguardar, boas_vindas_tecla, ATIV_TODAS_TECLAS
 };
 
 /* ---------------------------------------------------------------- */

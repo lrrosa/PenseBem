@@ -8,7 +8,8 @@
  * pergunta: 'L' some, o número aparece nos dígitos 1-3 e os quatro '_'
  * nos dígitos 4-7 são as respostas A, B, C e D. Três tentativas por
  * pergunta; começa com 90 pontos e perde 1 por tentativa errada, mas
- * um jogo sem nenhum erro vale 100 (como na ROM).
+ * um jogo sem nenhum erro vale 100 (como na ROM). Depois do placar, o
+ * aparelho volta à escolha de atividade.
  */
 
 #include "comum.h"
@@ -137,12 +138,9 @@ static void livro_iniciar(void)
     uint8_t pontos;
 
     tocar(MUSICA_ATIVIDADE);
-    for (;;) {
-        escolher_livro();
-        pontos = responder();       /* antes de ler 'perfeito' */
-        placar_final(pontos, perfeito);
-        display_limpar();
-    }
+    escolher_livro();
+    pontos = responder();           /* antes de ler 'perfeito' */
+    placar_final(pontos, perfeito);
 }
 
 const Atividade ativ_livro = { livro_iniciar, 0, 0 };

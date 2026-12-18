@@ -9,6 +9,8 @@
 #include "som.h"
 #include "teclado.h"
 
+const char nota_do_digito[10] = { 'p', 'c', 'd', 'e', 'f', 'g', 'a', 'b', 'C', 'D' };
+
 uint16_t pedir_numero(uint8_t pos, uint8_t digitos)
 {
     char entrada[4];
@@ -84,9 +86,6 @@ void placar_final(uint8_t pontos, uint8_t perfeito)
     const char *musica;
 
     display_limpar();
-    display_numero(perfeito ? 100 : pontos, 7);
-    display_piscar(PISCA_TUDO);
-
     if (perfeito || pontos >= 75)
         musica = MUSICA_VENCEDOR;
     else if (pontos >= 50)
@@ -96,5 +95,6 @@ void placar_final(uint8_t pontos, uint8_t perfeito)
     else
         musica = MUSICA_NIVEL_0;
     tocar(musica);
-    esperar(30);
+    display_numero(perfeito ? 100 : pontos, 7);
+    nucleo_trocar(&ativ_escolha);
 }

@@ -14,6 +14,7 @@
  */
 
 #define ATIV_TODAS_TECLAS 0x01   /* recebe também as teclas de atividade */
+#define ATIV_MANTEM_DISPLAY 0x02 /* começa sem limpar o display */
 
 typedef struct {
     void (*iniciar)(void);          /* display já limpo e piscar zerado */
@@ -25,6 +26,11 @@ typedef struct {
 extern const Atividade ativ_desligado;
 extern const Atividade ativ_boas_vindas;
 extern const Atividade ativ_diagnostico;
+/* Escolha de atividade depois de um jogo: como as boas-vindas, mas sem a
+ * música; 'ativ_escolha' mantém o placar no display e 'ativ_aguardando'
+ * mostra o '*' piscando. */
+extern const Atividade ativ_escolha;
+extern const Atividade ativ_aguardando;
 
 /* Atividades do aparelho. */
 extern const Atividade ativ_livro;              /* livro.c */
@@ -34,6 +40,8 @@ extern const Atividade ativ_multiplicacao;
 extern const Atividade ativ_divisao;
 extern const Atividade ativ_aritmetica;
 extern const Atividade ativ_operacao;
+extern const Atividade ativ_siga_me;            /* tons.c */
+extern const Atividade ativ_memoria_tons;
 
 /* Roda para sempre, começando pela atividade dada. */
 void nucleo_executar(const Atividade *primeira);

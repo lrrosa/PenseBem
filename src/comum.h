@@ -28,10 +28,14 @@ uint8_t sortear(uint8_t n);
 uint8_t penalidade(uint8_t tentativas, uint8_t livro);
 
 /*
- * Fim de jogo: os pontos piscando nos dígitos 5-7 e a música da faixa
- * de pontos; depois espera 3 segundos. Como na ROM, um jogo sem nenhuma
+ * Fim de jogo, como na ROM: a música da faixa de pontos com o display
+ * apagado, depois os pontos nos dígitos 5-7, e volta à escolha de
+ * atividade com o placar no display (não retorna). Um jogo sem nenhuma
  * tentativa errada ('perfeito') mostra 100, qualquer que seja a conta.
  */
 void placar_final(uint8_t pontos, uint8_t perfeito);
+
+/* Nota de cada tecla numérica (0 = pausa), para som_nota()/tocar_nota(). */
+extern const char nota_do_digito[10];
 
 #endif

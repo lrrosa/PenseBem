@@ -126,7 +126,8 @@ void nucleo_executar(const Atividade *primeira)
     tecla_nova = TECLA_NENHUMA;
     relogio_zerar();
     display_ligar(1);
-    display_limpar();
+    if (!(atual->opcoes & ATIV_MANTEM_DISPLAY))
+        display_limpar();
     atual->iniciar();
 
     for (;;) {

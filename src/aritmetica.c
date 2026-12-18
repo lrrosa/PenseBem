@@ -158,14 +158,12 @@ static void jogar(const char *quais, uint8_t e_operacao)
     operacao = e_operacao;
 
     tocar(MUSICA_ATIVIDADE);
-    for (;;) {
-        pontos = 100;
-        perfeito = 1;
-        for (k = 0; k < CONTAS; ++k)
-            pontos -= perguntar();
-        esperar(10);
-        placar_final(pontos, perfeito);
-    }
+    pontos = 100;
+    perfeito = 1;
+    for (k = 0; k < CONTAS; ++k)
+        pontos -= perguntar();
+    esperar(10);
+    placar_final(pontos, perfeito);
 }
 
 static void adicao(void)        { jogar("+", 0); }
