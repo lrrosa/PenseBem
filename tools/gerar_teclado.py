@@ -89,6 +89,7 @@ FONTE = {
     '.': ".|.|.|.|#",
     ':': ".|#|.|#|.",
     '/': "..#|..#|.#.|#..|#..",
+    '?': "##.|..#|.#.|...|.#.",
     '(': ".#|#.|#.|#.|.#",
     ')': "#.|.#|.#|.#|#.",
     '*': "...|#.#|.#.|#.#|...",      # x da multiplicação
@@ -274,11 +275,11 @@ for k in range(10):
 
 # Ajuda nas duas últimas linhas.
 AJUDA = [
-    "0-9 A-D ENTER: IGUAIS   L: LIVRO   Q-P: ATIVIDADES",
+    "0-9 A-D ENTER: IGUAIS   L: LIVRO   Q-P: ATIVIDADES   ?: SOBRE",
     "SYMBOL+K J B V: + - * %   SPACE: LIGA   CAPS+SPACE: DESL.",
 ]
 for i, linha in enumerate(AJUDA):
-    texto_centrado(128, (22 + i) * 8 + 2, linha, PRETO)
+    texto_centrado(128, (22 + i) * 8 + 2, linha, PRETO, maximo=LARGURA - 4)
 
 # ---------------------------------------------------------------------
 # Conversão para bitmap + atributos, conferindo o conflito de cores.

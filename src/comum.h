@@ -32,8 +32,11 @@ uint8_t penalidade(uint8_t tentativas, uint8_t livro);
  * apagado, depois os pontos nos dígitos 5-7, e volta à escolha de
  * atividade com o placar no display (não retorna). Um jogo sem nenhuma
  * tentativa errada ('perfeito') mostra 100, qualquer que seja a conta.
+ * 'revelar' (0..99) aparece nos dígitos 3-4 durante a música e com os
+ * pontos (o número que o Adivinhe não achou); NADA_A_REVELAR, nada.
  */
-void placar_final(uint8_t pontos, uint8_t perfeito);
+#define NADA_A_REVELAR 0xFF
+void placar_final(uint8_t pontos, uint8_t perfeito, uint8_t revelar);
 
 /* Nota de cada tecla numérica (0 = pausa), para som_nota()/tocar_nota(). */
 extern const char nota_do_digito[10];

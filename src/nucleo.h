@@ -42,6 +42,8 @@ extern const Atividade ativ_aritmetica;
 extern const Atividade ativ_operacao;
 extern const Atividade ativ_siga_me;            /* tons.c */
 extern const Atividade ativ_memoria_tons;
+extern const Atividade ativ_numero_do_meio;     /* numeros.c */
+extern const Atividade ativ_adivinhe;
 
 /* Roda para sempre, começando pela atividade dada. */
 void nucleo_executar(const Atividade *primeira);

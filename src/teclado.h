@@ -29,7 +29,9 @@ enum {
     TECLA_SIGA_ME,
     TECLA_MEMORIA_TONS,
     TECLA_NUMERO_DO_MEIO,
-    TECLA_ADIVINHE_O_NUMERO             /* = 32 */
+    TECLA_ADIVINHE_O_NUMERO,            /* = 32 */
+
+    TECLA_SOBRE = 33                    /* ? : não é tecla do aparelho */
 };
 
 #define TECLA_PAUSA TECLA_0

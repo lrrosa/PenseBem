@@ -12,16 +12,23 @@ disassembly do firmware original em `testes/smartstart-with-comments.asm`.
 ## Estado atual
 
 O aparelho liga, desliga e tem a tela de boas-vindas, o modo de
-diagnóstico, o Livro, as seis atividades de contas, o Siga-me e o
-Memória tons; faltam Número do meio e Adivinhe o número.
+diagnóstico, o Livro e as dez atividades das teclas amarelas: as seis
+de contas, Siga-me, Memória tons, Número do meio e Adivinhe o número.
 
-- **Display**: 7 dígitos de 7 segmentos inclinados, com os segmentos
-  apagados visíveis em pontilhado; sinal da operação no dígito 3
-  (+ − × ÷ e os símbolos `*` e `#`), traços `~` e `=` entre os dígitos e
-  piscar (300 ms apagado, 700 ms aceso, como no simulador).
+- **Display**: 7 dígitos de 7 segmentos levemente inclinados para a
+  direita, como os LEDs do aparelho. Os segmentos apagados aparecem
+  sempre num pontilhado ralo, mesmo com o aparelho desligado, como o LED
+  apagado atrás do acrílico vermelho. Tem ainda o sinal da operação no
+  dígito 3 (+ − × ÷ e os símbolos `*` e `#`), os traços `~` e `=` entre
+  os dígitos e o piscar (300 ms apagado, 700 ms aceso, como no
+  simulador). Abaixo do display, onde o aparelho tem o "TECTOY", fica o
+  nome "Pense Bem".
 - **Relógio**: décimos de segundo contados na interrupção IM2, com
   detecção automática de 50 Hz ou 60 Hz.
-- **Desligado**: ao carregar, o display fica escuro; SPACE (LIGA) liga.
+- **Desligado**: ao carregar, o display fica apagado (só os segmentos
+  pontilhados); SPACE (LIGA) liga.
+- **Sobre** (`?`, SYMBOL + C): a qualquer momento, um cartão sobre o
+  teclado mostra os créditos; qualquer tecla fecha e a atividade continua.
 - **Boas-vindas**: toca a música de abertura e pisca o `*`; as teclas 1–9
   mostram o número e tocam as notas da escala.
 - **Diagnóstico**: segure LIGA por 2 segundos. Acende todos os segmentos,
@@ -43,10 +50,18 @@ Memória tons; faltam Número do meio e Adivinhe o número.
   Pontos: 100, menos 4 por tentativa errada ou 10 se errou as três.
 - **Operação** (Y): a conta vem com o resultado e o `#` piscando no lugar
   do sinal; a resposta é uma das teclas + − × ÷ (SYMBOL + K J B V).
-- **Fim de jogo** (Livro e contas): a música da faixa de pontos toca com
-  o display apagado, depois os pontos aparecem nos dígitos 5–7 e ficam
-  até a próxima tecla; o aparelho volta à escolha de atividade, como nas
-  boas-vindas mas sem a música.
+- **Número do meio** (O): 10 perguntas com um número nos dígitos 1–2 e
+  outro nos dígitos 5–6; a resposta é o do meio, digitada nos dígitos 3–4
+  depois do `*` piscando. Três tentativas e pontos como nas contas;
+  depois de cada pergunta a resposta aparece entre os dois números.
+- **Adivinhe o número** (P): um número de 0 a 99, entre os limites 00 e
+  99. Cada palpite errado custa 10 pontos e vira o novo limite de baixo
+  ou de cima. Acertar termina o jogo; com 10 palpites errados também, e o
+  número aparece nos dígitos 3–4 junto com os pontos.
+- **Fim de jogo** (Livro, contas e números): a música da faixa de pontos
+  toca com o display apagado, depois os pontos aparecem nos dígitos 5–7 e
+  ficam até a próxima tecla; o aparelho volta à escolha de atividade,
+  como nas boas-vindas mas sem a música.
 - **Siga-me** (U): o aparelho toca uma sequência de notas (teclas 1–9) que
   cresce uma por rodada, mostrando cada algarismo; o jogador repete. Erro
   toca a música de erro e repete a sequência. Com 15 notas certas, toca a
@@ -112,6 +127,7 @@ do aparelho, na mesma ordem.
 | Memória tons                 | I                     |  30    |
 | Número do meio               | O                     |  31    |
 | Adivinhe o número            | P                     |  32    |
+| (tela Sobre)                 | SYMBOL SHIFT + C (?)  |   —    |
 
 O código é o que o modo de diagnóstico mostra no display.
 
@@ -122,15 +138,16 @@ O código é o que o modo de diagnóstico mostra no display.
 - **Fidelidade**: onde o simulador JS e o aparelho real divergem, vale o
   aparelho real (firmware e anotações em `testes/`): afinação original das
   notas, revisão da seção 6 sorteando 1 pergunta por página de 5 etc.
-- **Hardware**: TK90X real e emuladores. Nada depende da ROM (teclado lido
-  direto na porta 0xFE, fonte e gráficos próprios, IM2 própria), e os tempos
-  vão se adaptar a 50 Hz ou 60 Hz.
+- **Hardware**: TK90X real e emuladores. Quase nada depende da ROM (teclado
+  lido direto na porta 0xFE, fonte e gráficos próprios, IM2 própria); só a
+  tela Sobre usa a fonte da ROM, achada pela variável CHARS. Os tempos se
+  adaptam a 50 Hz ou 60 Hz.
 - **Teclado na tela**: as teclas têm 16 pixels de largura, então as
   amarelas mostram abreviações (ADIÇ, SUBT, MULT, DIVI, ARIT, OPER, SIGA,
   TONS, MEIO, ADIV) e o nome inteiro aparece numa linha de status enquanto
   a tecla está apertada. A borda e o fundo em branco sem BRIGHT fazem o
-  corpo do aparelho; a placa é preta. As marcas (Tec Toy, logotipo) ficaram
-  de fora, como no simulador.
+  corpo do aparelho; a placa é preta. O "TECTOY" abaixo do display virou
+  "Pense Bem"; o logotipo acima do teclado ficou de fora.
 
 ## Organização
 
@@ -146,8 +163,12 @@ src/comum.c/.h     entrada de número, sorteio, pontuação e placar final
 src/livro.c        atividade Livro (respostas dos livros)
 src/aritmetica.c   Adição, Subtração, Multiplicação, Divisão, Aritmética, Operação
 src/tons.c         Siga-me e Memória tons
+src/numeros.c      Número do meio e Adivinhe o número
 src/display.c/.h   display de LEDs: segmentos, sinais especiais, piscar
 src/display_asm.asm  montagem de uma célula do display e cópia para a tela
+src/display_dados.c/.h  formas dos segmentos e rótulo (gerados; não editar)
+tools/gerar_display.py  gera display_dados.c/.h e a prévia build/display.png
+src/sobre.c/.h     tela Sobre (créditos)
 src/teclado.c/.h   leitura do teclado -> teclas do Pense Bem
 src/teclado_tela.c/.h  teclado desenhado: realce e linha de status
 src/teclado_tela_dados.c  desenho do teclado (gerado; não editar)
@@ -168,11 +189,10 @@ programa a partir de `0x8184` (tudo fora da RAM contendida), pilha no topo.
    automática.~~ Feito (60 Hz ainda não testado, ver abaixo).
 3. ~~Teclado desenhado na tela com fonte própria e realce da tecla
    apertada.~~ Feito.
-4. ~~LIGA/DESL, tela de boas-vindas e diagnóstico (LIGA segurado).~~ Feito;
-   a boas-vindas abre as atividades já feitas.
-5. Atividades, com pontuação e músicas: ~~Livro, Adição, Subtração,
-   Multiplicação, Divisão, Aritmética, Operação, Siga-me, Memória
-   tons~~ (feitas), Número do meio, Adivinhe o número.
+4. ~~LIGA/DESL, tela de boas-vindas e diagnóstico (LIGA segurado).~~ Feito.
+5. ~~Atividades, com pontuação e músicas: Livro, Adição, Subtração,
+   Multiplicação, Divisão, Aritmética, Operação, Siga-me, Memória tons,
+   Número do meio, Adivinhe o número.~~ Feito.
 
 ## Notas técnicas
 
@@ -181,7 +201,7 @@ programa a partir de `0x8184` (tudo fora da RAM contendida), pilha no topo.
   recusa qualquer célula 8x8 com mais de duas cores. Para mudar o layout,
   edite o script e rode `python tools/gerar_teclado.py [código]`; o
   código opcional realça uma tecla na prévia `build/teclado.png`. O
-  resultado (~2,5 KB comprimidos) vai para `src/teclado_tela_dados.c`.
+  resultado (~3,2 KB comprimidos) vai para `src/teclado_tela_dados.c`.
   As teclas ocupam células inteiras e avançam 1 pixel sobre o vão de cada
   lado, para o texto não encostar na placa. Entre teclas de cores
   diferentes só uma pode avançar (DESL. e LIGA só para a direita), e a
@@ -195,12 +215,20 @@ programa a partir de `0x8184` (tudo fora da RAM contendida), pilha no topo.
   `ld (b), a`, que guardava a diferença em vez do valor. O sccz80 compila
   certo; o build usa `-clib=new -O2`.
 - **sccz80 e `uint8_t`**: em contas que misturam `uint8_t` e números
-  negativos, o sccz80 pode fazer a divisão sem sinal. Em `gerar_mascaras`
-  isso estragava as diagonais; ali tudo é `int16_t` explícito.
+  negativos, o sccz80 pode fazer a divisão sem sinal; use `int16_t`
+  explícito. Ele também multiplica por 2 a soma feita direto no retorno de
+  `zx_cxy2saddr()` (como se fosse ponteiro para `int`): guarde o endereço
+  num `uint8_t *` antes de somar.
 - **Desenho do display**: em C (sccz80) uma célula levava ~135.000
   T-states (2 quadros). A montagem e a cópia para a tela estão em
   `display_asm.asm`: ~18.000 T-states, e as 7 células cabem em 2 quadros. As
-  máscaras de cada segmento são calculadas uma vez, em C, na inicialização.
+  formas dos segmentos, já inclinadas, vêm prontas de
+  `tools/gerar_display.py` (linhas de 3 bytes por segmento); o pontilhado
+  do segmento apagado (1 pixel em 4 nas linhas pares) é feito na
+  montagem. Só os 7 segmentos aparecem pontilhados: os sinais do dígito 3
+  embolavam o dígito, e os pontos do `-` e do `=` alinhavam com os dos
+  dígitos vizinhos, parecendo uni-los. Houve um teste com dígitos retos e pontilhado mais denso, mas
+  ficou artificial.
 - **50/60 Hz**: `relogio_medir` conta voltas de um laço de 25 T-states
   entre duas interrupções. No Spectrum 48K e no TK90X a 50 Hz dá ~2.772
   voltas; a 60 Hz (TK90X brasileiro, 3,58 MHz) a conta dá ~2.390. O limiar
@@ -224,6 +252,15 @@ programa a partir de `0x8184` (tudo fora da RAM contendida), pilha no topo.
   simulador com 16) e volta ao `*`; o Memória tons grava até 31 notas.
   As notas sorteadas no Siga-me (teclas 1–9) e os tempos de espera seguem
   o simulador, que sorteia 0–9 com as notas deslocadas.
+- **Número do meio e Adivinhe o número**: seguem a ROM (rotinas 27C e
+  2BA). No Número do meio a ROM tira os três números de uma base e de um
+  passo, então o do meio é sempre exato (o simulador arredonda a média);
+  são 10 perguntas com 3 tentativas. No Adivinhe a ROM aceita no máximo
+  10 palpites, desconta 10 pontos por erro (o simulador desconta 4 e não
+  tem limite) e, se o número não sai, mostra-o com o placar. O `=` depois
+  do dígito 4 acende as duas barras, como nas contas; o simulador acende
+  só a de cima. Os sorteios seguem os intervalos do simulador, porque os
+  da ROM vêm de contadores da varredura do teclado.
 - **Gerador de respostas**: a fórmula do simulador JS
   (`getAnswerForQuestion`, em `gerador de respostas Pense Bem.txt`) dá as
   mesmas 14.850 respostas (99 livros × 150 perguntas) que as tabelas de

@@ -140,7 +140,7 @@ static void livro_iniciar(void)
     tocar(MUSICA_ATIVIDADE);
     escolher_livro();
     pontos = responder();           /* antes de ler 'perfeito' */
-    placar_final(pontos, perfeito);
+    placar_final(pontos, perfeito, NADA_A_REVELAR);
 }
 
 const Atividade ativ_livro = { livro_iniciar, 0, 0 };

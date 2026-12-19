@@ -12,6 +12,7 @@
  *   SYM+K / J      +  /  -
  *   SYM+B / V      x  /  ÷
  *   Q W E R T Y U I O P   as 10 teclas amarelas, na ordem do aparelho
+ *   SYM+C (?)      tela Sobre
  */
 
 #include <z80.h>
@@ -38,10 +39,10 @@ static const uint8_t mapa[8][5] = {
     { TECLA_LIGA, 0, 0, 0, TECLA_B },
 };
 
-/* Com SYMBOL SHIFT apertado só valem os operadores, como impressos
- * nas teclas do Spectrum. */
+/* Com SYMBOL SHIFT apertado só valem os operadores e o ?, como
+ * impressos nas teclas do Spectrum. */
 static const uint8_t mapa_sym[8][5] = {
-    { 0, 0, 0, 0, TECLA_DIVIDIDO },   /* SYM+V = / */
+    { 0, 0, 0, TECLA_SOBRE, TECLA_DIVIDIDO },   /* SYM+C = ?, SYM+V = / */
     { 0 }, { 0 }, { 0 }, { 0 }, { 0 },
     { 0, 0, TECLA_MAIS, TECLA_MENOS, 0 }, /* SYM+K = +, SYM+J = - */
     { 0, 0, 0, 0, TECLA_VEZES },      /* SYM+B = * */

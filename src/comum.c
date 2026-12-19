@@ -81,11 +81,15 @@ uint8_t penalidade(uint8_t tentativas, uint8_t livro)
  * 3 por tentativa e mostra 'E' com zero pontos: o 0x0E que ele leu como
  * 'E' é o '1' do 100 na tabela de caracteres da ROM.
  */
-void placar_final(uint8_t pontos, uint8_t perfeito)
+void placar_final(uint8_t pontos, uint8_t perfeito, uint8_t revelar)
 {
     const char *musica;
 
     display_limpar();
+    if (revelar != NADA_A_REVELAR) {
+        display_caractere(3, '0' + revelar / 10);
+        display_caractere(4, '0' + revelar % 10);
+    }
     if (perfeito || pontos >= 75)
         musica = MUSICA_VENCEDOR;
     else if (pontos >= 50)

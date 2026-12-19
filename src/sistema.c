@@ -10,11 +10,11 @@
 #include "som.h"
 #include "teclado.h"
 
-/* Atividade de cada tecla amarela (NULL = ainda não existe). */
+/* Atividade de cada tecla amarela. */
 static const Atividade *const atividade_da_tecla[10] = {
     &ativ_adicao, &ativ_subtracao, &ativ_multiplicacao, &ativ_divisao,
     &ativ_aritmetica, &ativ_operacao, &ativ_siga_me, &ativ_memoria_tons,
-    0, 0
+    &ativ_numero_do_meio, &ativ_adivinhe
 };
 
 /* ---------------------------------------------------------------- */
@@ -52,10 +52,9 @@ static void boas_vindas_tecla(uint8_t t)
         boas_vindas_aguardar();
     } else if (t == TECLA_LIVRO) {
         nucleo_trocar(&ativ_livro);
-    } else if (t >= TECLA_ADICAO && atividade_da_tecla[t - TECLA_ADICAO]) {
+    } else if (t >= TECLA_ADICAO && t <= TECLA_ADIVINHE_O_NUMERO) {
         nucleo_trocar(atividade_da_tecla[t - TECLA_ADICAO]);
     } else {
-        /* Atividades ainda não implementadas e demais teclas. */
         tocar_nota('c');
     }
 }

@@ -4,6 +4,7 @@
 #include "nucleo.h"
 #include "relogio.h"
 #include "som.h"
+#include "sobre.h"
 #include "teclado.h"
 #include "teclado_tela.h"
 
@@ -32,6 +33,10 @@ void nucleo_servico(void)
     display_atualizar();
 
     t = teclado_ler();
+    if (t == TECLA_SOBRE) {
+        sobre_mostrar();            /* volta com as teclas soltas */
+        t = TECLA_NENHUMA;
+    }
     teclado_tela_mostrar(t);
     if (t != tecla_anterior) {
         /* DESL é CAPS+SPACE: soltar o CAPS antes do SPACE não pode

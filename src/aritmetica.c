@@ -163,7 +163,7 @@ static void jogar(const char *quais, uint8_t e_operacao)
     for (k = 0; k < CONTAS; ++k)
         pontos -= perguntar();
     esperar(10);
-    placar_final(pontos, perfeito);
+    placar_final(pontos, perfeito, NADA_A_REVELAR);
 }
 
 static void adicao(void)        { jogar("+", 0); }
