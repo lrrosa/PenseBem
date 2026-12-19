@@ -37,9 +37,12 @@ de contas, Siga-me, Memória tons, Número do meio e Adivinhe o número.
 - **Livro** (L nas boas-vindas): `L` e o `-` piscando pedem o código BBS
   (livro 01–99, seção 1–6) e ENTER confirma; código inválido toca a
   música de erro e pede de novo. Cada pergunta mostra o número nos
-  dígitos 1–3 e um `_` para cada resposta A–D nos dígitos 4–7. Três
-  tentativas por pergunta; acerto pisca o `_` certo, erro mostra o `_`
-  escolhido e, na terceira, pisca o certo. Seções 1–5 são as perguntas
+  dígitos 1–3 e um `_` para cada resposta A–D nos dígitos 4–7, piscando
+  enquanto o aparelho espera a resposta. A tecla deixa aceso só o `_`
+  escolhido e, depois de uma pausa, toca a música de acerto ou de erro;
+  no erro voltam os quatro `_`. Três tentativas por pergunta; na
+  terceira, depois da música de falha, o `_` certo aparece com tudo
+  piscando. As outras teclas dão o bipe agudo. Seções 1–5 são as perguntas
   1–30, …, 121–150; a 6 é a revisão, com uma pergunta sorteada de cada
   página de 5. Pontos: 90, menos 1 por tentativa errada, ou 100 se não
   errou nenhuma.
@@ -252,6 +255,15 @@ programa a partir de `0x8184` (tudo fora da RAM contendida), pilha no topo.
   simulador com 16) e volta ao `*`; o Memória tons grava até 31 notas.
   As notas sorteadas no Siga-me (teclas 1–9) e os tempos de espera seguem
   o simulador, que sorteia 0–9 com as notas deslocadas.
+- **Respostas do Livro**: seguem a ROM (rotina 0E0, de 1A4 a 1D4). O
+  simulador apaga o display antes e depois de mostrar o `_` errado e
+  ignora o teclado por ~2,3 s, então a terceira resposta, se vinha
+  rápido, se perdia sem som. A ROM pisca os quatro `_` enquanto espera
+  (máscara F0h em VAR_11) e só pausa PAUSE_20 antes da música. As pausas
+  PAUSE_20 e PAUSE_60 viram 0,5 s e 1,5 s: são laços de 32 e 96 × 255
+  DJNZ, mas a interrupção do display ocupa ~88% do Z8 (uma pausa de 255
+  DJNZ por dígito, com o timer rearmado 256 µs depois). A mesma conta dá
+  o piscar de ~300 ms apagado e ~700 ms aceso do simulador.
 - **Número do meio e Adivinhe o número**: seguem a ROM (rotinas 27C e
   2BA). No Número do meio a ROM tira os três números de uma base e de um
   passo, então o do meio é sempre exato (o simulador arredonda a média);

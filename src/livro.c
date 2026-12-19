@@ -10,6 +10,14 @@
  * pergunta; começa com 90 pontos e perde 1 por tentativa errada, mas
  * um jogo sem nenhum erro vale 100 (como na ROM). Depois do placar, o
  * aparelho volta à escolha de atividade.
+ *
+ * A sequência de cada resposta segue a ROM (rotina 0E0, de 1A4 a 1D4),
+ * não o simulador, que apaga o display e espera mais e por isso perdia
+ * a tecla apertada logo depois de um erro: os quatro '_' piscam
+ * enquanto o aparelho espera a resposta; a tecla deixa só o '_'
+ * escolhido, aceso, e depois de uma pausa vem a música. No erro, a
+ * música de erro e de volta os quatro '_'; na terceira, a música de
+ * falha e então o '_' certo com tudo piscando.
  */
 
 #include "comum.h"
@@ -20,6 +28,19 @@
 
 #define PERGUNTAS   30
 #define TENTATIVAS  3
+
+/*
+ * As pausas PAUSE_20 e PAUSE_60 da ROM, em décimos. São laços de 32 e
+ * 96 x 255 DJNZ, mas a interrupção do display toma ~88% do Z8 (uma
+ * pausa de 255 DJNZ por dígito, rearmada 256 us depois); com o Z8 a
+ * 1,5 MHz isso dá ~0,5 s e ~1,5 s. A mesma conta dá o piscar de
+ * 300 ms apagado / 700 ms aceso do simulador.
+ */
+#define PAUSA_20    5
+#define PAUSA_60    15
+
+/* Os quatro '_' das respostas (dígitos 4-7) em display_piscar(). */
+#define PISCA_RESPOSTAS 0x0078
 
 static uint8_t livro;
 static uint8_t secao;
@@ -47,27 +68,24 @@ static uint8_t numero_da_pergunta(uint8_t k)
     return (secao - 1) * 30 + k + 1;
 }
 
+/* O número e os quatro '_' piscando: o aparelho espera a resposta. */
 static void mostrar_pergunta(uint8_t q)
 {
     uint8_t pos;
 
     display_limpar();
-    esperar(3);
     display_numero(q, 3);
     for (pos = 4; pos <= 7; ++pos)
         display_caractere(pos, '_');
+    display_piscar(PISCA_RESPOSTAS);
 }
 
-/* Só o '_' da resposta 'letra' (A..D), piscando ou não. */
-static void marcar(uint8_t q, char letra, uint8_t piscando)
+/* O número e só o '_' da resposta 'letra' (A..D), aceso. */
+static void marcar(uint8_t q, char letra)
 {
-    uint8_t pos = 4 + (letra - 'A');
-
     display_limpar();
     display_numero(q, 3);
-    display_caractere(pos, '_');
-    if (piscando)
-        display_piscar((uint16_t)1 << (pos - 1));
+    display_caractere(4 + (letra - 'A'), '_');
 }
 
 static void escolher_livro(void)
@@ -104,30 +122,28 @@ static uint8_t responder(void)
         for (;;) {
             t = esperar_tecla();
             if (t < TECLA_A || t > TECLA_D) {
-                tocar_nota('c');
+                tocar_nota('h');            /* como na ROM */
                 continue;
             }
             letra = 'A' + (t - TECLA_A);
+            marcar(q, letra);
+            esperar(PAUSA_20);
             if (letra == certa) {
-                marcar(q, certa, 1);
                 tocar(MUSICA_CERTO);
-                esperar(10);
                 break;
             }
             perfeito = 0;
             if (++tentativas >= TENTATIVAS) {
-                marcar(q, certa, 1);
                 tocar(MUSICA_FALHOU);
-                esperar(20);
+                marcar(q, certa);
+                display_piscar(PISCA_TUDO);
+                esperar(PAUSA_60);
                 break;
             }
-            display_limpar();
-            esperar(3);
-            marcar(q, letra, 0);
             tocar(MUSICA_ERRADO);
-            esperar(10);
             mostrar_pergunta(q);
         }
+        esperar(PAUSA_20);
         pontos -= penalidade(tentativas, 1);
     }
     return pontos;
