@@ -15,6 +15,9 @@ lido bit a bit das fotos do chip desencapsulado (ver "Licença").
 |:---:|:---:|
 | ![Adição no ZX Spectrum](imagens/tela-zx.png) | ![Adição no MSX](imagens/tela-msx.png) |
 
+**[Jogue no navegador](https://tkzx.giancav.com.br/?url=https://github.com/lrrosa/PenseBem/releases/download/v1.0/pensebem.tap&machine=tk90x&hz=60&ay=0&beta=0&ulaplus=0&bg=0&speed=100&keys=off,ArrowUp:7,ArrowDown:6,ArrowLeft:5,ArrowRight:8,AltLeft:0&touch=auto,W,S,A,D,0,SPACE,0,1&tapeauto=1)**:
+a versão de Spectrum num TK90X emulado (ver "Rodar").
+
 ## Licença
 
 GPL v3 (arquivo `LICENSE`). "Pense Bem" é marca registrada da Tectoy.
@@ -132,6 +135,10 @@ variável de ambiente `Z88DK`) e `-SemWav`.
 
 ## Rodar
 
+- **No navegador**: o
+  [TKZX online](https://tkzx.giancav.com.br/?url=https://github.com/lrrosa/PenseBem/releases/download/v1.0/pensebem.tap&machine=tk90x&hz=60&ay=0&beta=0&ulaplus=0&bg=0&speed=100&keys=off,ArrowUp:7,ArrowDown:6,ArrowLeft:5,ArrowRight:8,AltLeft:0&touch=auto,W,S,A,D,0,SPACE,0,1&tapeauto=1)
+  abre um TK90X a 60 Hz e carrega sozinho o `pensebem.tap` da release
+  v1.0, sem instalar nada.
 - **Emulador de Spectrum**: abra `build\zx\pensebem.tap` como máquina
   *ZX Spectrum 48k* ou *Microdigital TK90X* (o ZEsarUX tem as duas).
 - **TK90X real**: digite `LOAD ""` e toque `build\zx\pensebem.wav` no
