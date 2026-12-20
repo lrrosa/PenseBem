@@ -1,7 +1,8 @@
 /*
  * LIVRO: perguntas dos livros do Pense Bem, como Livro no simulador JS.
  *
- * O código tem 3 algarismos, BBS: BB = livro (01..99), S = seção (1..6).
+ * O código tem 3 algarismos (os três obrigatórios, como na ROM), BBS:
+ * BB = livro (01..99), S = seção (1..6).
  * As seções 1..5 são as perguntas 1-30, 31-60, ..., 121-150; a seção 6
  * é a revisão, com uma pergunta sorteada de cada página de 5 (como o
  * aparelho real faz; ver testes/pensebem_respostas.py). Para cada
@@ -28,16 +29,6 @@
 
 #define PERGUNTAS   30
 #define TENTATIVAS  3
-
-/*
- * As pausas PAUSE_20 e PAUSE_60 da ROM, em décimos. São laços de 32 e
- * 96 x 255 DJNZ, mas a interrupção do display toma ~88% do Z8 (uma
- * pausa de 255 DJNZ por dígito, rearmada 256 us depois); com o Z8 a
- * 1,5 MHz isso dá ~0,5 s e ~1,5 s. A mesma conta dá o piscar de
- * 300 ms apagado / 700 ms aceso do simulador.
- */
-#define PAUSA_20    5
-#define PAUSA_60    15
 
 /* Os quatro '_' das respostas (dígitos 4-7) em display_piscar(). */
 #define PISCA_RESPOSTAS 0x0078
@@ -94,11 +85,13 @@ static void escolher_livro(void)
 
     for (;;) {
         display_caractere(1, 'L');
-        codigo = pedir_numero(7, 3);
+        codigo = pedir_numero(7, 3, 1);
         livro = codigo / 10;
         secao = codigo % 10;
         display_limpar();
-        if (livro >= 1 && secao >= 1 && secao <= 6)
+        /* Como a ROM (rotina 384): os três algarismos são obrigatórios. */
+        if (algarismos_digitados == 3 && livro >= 1 &&
+            secao >= 1 && secao <= 6)
             break;
         tocar(MUSICA_ERRADO);
     }

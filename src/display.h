@@ -83,8 +83,9 @@ void display_parar_piscar(uint16_t quais);
 /* Atualiza a fase do piscar; chamar a cada passo do laço principal. */
 void display_atualizar(void);
 
-/* Liga/desliga o display (desligado fica todo escuro, sem os segmentos
- * apagados aparecendo). O conteúdo é mantido. */
+/* Liga/desliga o display. Desligado, nenhum segmento acende, mas os 7
+ * segmentos de cada dígito continuam pontilhados, como os LEDs apagados
+ * atrás do acrílico. O conteúdo é mantido. */
 void display_ligar(uint8_t ligado);
 
 #endif

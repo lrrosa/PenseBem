@@ -1,12 +1,13 @@
 /*
  * Adição, Subtração, Multiplicação, Divisão, Aritmética e Operação: as
- * seis atividades de contas, como Aritmetica e Operacao no simulador JS.
+ * seis atividades de contas, como na ROM (rotinas 071, 080, 0D3 e 2EB a
+ * 3D4 de testes/smartstart-with-comments.asm).
  *
- * Cada jogo tem 10 contas "aa ± b = ?" com aa de 0 a 98 nos dígitos 1-2,
- * b de 0 a 8 no dígito 4, o sinal no dígito especial e o '=' entre os
- * dígitos 4 e 5. A resposta entra nos dígitos 5-7. Em Operação a conta
- * vem com o resultado e o '#' piscando no lugar do sinal: a resposta é
- * uma das teclas + - × ÷. Três tentativas por conta.
+ * Cada jogo tem 10 contas "aa ± b = ?" com aa nos dígitos 1-2, b (1 a 9)
+ * no dígito 4, o sinal no dígito especial e o '=' entre os dígitos 4 e
+ * 5. A resposta entra nos dígitos 5-7. Em Operação a conta vem com o
+ * resultado e o '#' piscando no lugar do sinal: a resposta é uma das
+ * teclas + - × ÷. Três tentativas por conta.
  *
  * Pontos como na ROM: começa com 100, perde 4 por tentativa errada e 10
  * se errar as três (o simulador JS usa 90 e 3).
@@ -33,44 +34,65 @@ static uint16_t resultado;
 static uint8_t perfeito;
 
 /*
- * Sorteia uma conta, recusando as que o aparelho não faz: ÷ 0, + 0 e
- * - 0, × 1 e ÷ 1, subtração e divisão com resultado menor que 1; em
- * Operação, também 0 × b, 0 ÷ b e as contas em que dois sinais dariam o
- * mesmo resultado (2 ? 2 = 4, 4 ? 2 = 2). Em × e ÷, aa vira múltiplo de b.
+ * A conta de um sinal a partir dos dois números sorteados, como a rotina
+ * 52F da ROM: n (1..99) e b (1..9).
+ *   +  n + b
+ *   -  (n + b) - b = n; se n + b passa de 99, vale n + b - 100
+ *   x  n x b
+ *   ÷  (n x b) ÷ b = n; se n x b passa de 99, n vira o algarismo das
+ *      unidades de n + centenas (0 vira 9), até caber
+ */
+static void montar_conta(uint8_t n)
+{
+    uint16_t p;
+
+    switch (sinal) {
+        case '+':
+            a = n;
+            resultado = n + b;
+            break;
+        case '-':
+            if (n + b > 99)
+                n = n + b - 100;
+            a = n + b;
+            resultado = n;
+            break;
+        case 'x':
+            a = n;
+            resultado = (uint16_t)n * b;
+            break;
+        default:
+            while ((p = (uint16_t)n * b) > 99) {
+                n = (n + p / 100) % 10;
+                if (!n)
+                    n = 9;
+            }
+            a = p;
+            resultado = n;
+            break;
+    }
+}
+
+/*
+ * Sorteia uma conta como a ROM: o primeiro número de 1 a 99 (VAR_0B) e o
+ * segundo de 1 a 9 (VAR_0A). Em Operação (rotina 080), uma conta em que
+ * o resultado (seus dois últimos algarismos) é igual ao primeiro número
+ * (x 1, ÷ 1, 25 x 5 = 125) ou em que dois sinais servem (2 ? 2, 4 ? 2 = 2)
+ * vira a mesma conta com 6 e 3.
  */
 static void sortear_conta(void)
 {
-    uint8_t vezes_ou_dividido;
+    uint8_t r;
 
-    for (;;) {
-        sinal = sinais[sortear(qtd_sinais)];
-        a = sortear(99);
-        b = sortear(9);
-        vezes_ou_dividido = sinal == 'x' || sinal == '%';
-
-        if (b == 0 && sinal != 'x')
-            continue;
-        if (vezes_ou_dividido && b == 1)
-            continue;
-        if ((sinal == '-' || sinal == '%') && a < b)
-            continue;
-
-        if (vezes_ou_dividido && b)
-            a -= a % b;
-        switch (sinal) {
-            case '+': resultado = a + b; break;
-            case '-': resultado = a - b; break;
-            case 'x': resultado = (uint16_t)a * b; break;
-            default:  resultado = a / b; break;
+    sinal = sinais[sortear(qtd_sinais)];
+    b = 1 + sortear(9);
+    montar_conta(1 + sortear(99));
+    if (operacao) {
+        r = resultado % 100;
+        if (r == a || (b == 2 && (a == 2 || r == 2))) {
+            b = 3;
+            montar_conta(6);
         }
-
-        if (operacao) {
-            if (vezes_ou_dividido && a == 0)
-                continue;
-            if (b == 2 && (a == 2 || resultado == 2))
-                continue;
-        }
-        return;
     }
 }
 
@@ -91,7 +113,8 @@ static void mostrar_conta(uint8_t com_resultado, uint8_t com_sinal)
     display_especial2('=');
 }
 
-/* Operação: espera uma tecla de sinal e a mostra no lugar do '#'. */
+/* Operação: espera uma tecla de sinal, mostra-a no lugar do '#' e faz a
+ * pausa PAUSE_20, como a ROM (0A6 a 0B9). */
 static char pedir_sinal(void)
 {
     static const char sinal_da_tecla[4] = { '+', '-', 'x', '%' };
@@ -105,13 +128,17 @@ static char pedir_sinal(void)
         tocar_nota('h');
     }
     s = sinal_da_tecla[t - TECLA_MAIS];
-    display_especial(s);
     display_parar_piscar(PISCA_ESPECIAL);
-    esperar(2);
+    display_especial(s);
+    esperar(PAUSA_20);
     return s;
 }
 
-/* Uma conta inteira; devolve os pontos perdidos. */
+/*
+ * Uma conta inteira; devolve os pontos perdidos. As músicas tocam com a
+ * resposta ainda no display. Depois vem a conta certa: parada por
+ * PAUSE_20 se acertou, piscando por PAUSE_60 + PAUSE_20 se errou as três.
+ */
 static uint8_t perguntar(void)
 {
     uint8_t tentativas = 0;
@@ -123,9 +150,8 @@ static uint8_t perguntar(void)
         if (operacao)
             certo = pedir_sinal() == sinal;
         else
-            certo = pedir_numero(7, 3) == resultado;
+            certo = pedir_numero(7, 3, 0) == resultado;
 
-        display_limpar();
         if (certo) {
             tocar(MUSICA_CERTO);
             break;
@@ -136,15 +162,15 @@ static uint8_t perguntar(void)
             break;
         }
         tocar(MUSICA_ERRADO);
-        esperar(2);
     }
 
-    /* A conta certa piscando: 1 s se acertou, 3 s se errou todas. */
     mostrar_conta(1, 1);
-    display_piscar(PISCA_TUDO);
-    esperar(certo ? 10 : 30);
-    display_limpar();
-    esperar(4);
+    if (certo) {
+        esperar(PAUSA_20);
+    } else {
+        display_piscar(PISCA_TUDO);
+        esperar(PAUSA_60 + PAUSA_20);
+    }
     return penalidade(tentativas, 0);
 }
 
@@ -162,7 +188,6 @@ static void jogar(const char *quais, uint8_t e_operacao)
     perfeito = 1;
     for (k = 0; k < CONTAS; ++k)
         pontos -= perguntar();
-    esperar(10);
     placar_final(pontos, perfeito, NADA_A_REVELAR);
 }
 

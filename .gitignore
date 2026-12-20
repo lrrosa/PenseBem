@@ -19,9 +19,9 @@ __pycache__/
 *.pyc
 
 # Material de terceiros: fica só na cópia local (fotos do aparelho e do
-# chip, disassembly comentado do firmware)
+# chip). O disassembly comentado do firmware entra, com os créditos no
+# cabeçalho.
 pense bem*.jpg
 pense bem simulado.png
 testes/Pense_bem.jpg
 testes/z8*.jpg
-testes/smartstart-with-comments.asm

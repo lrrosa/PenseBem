@@ -4,16 +4,30 @@ Simulador do **Pense Bem** (Tec Toy, versão brasileira do VTech Smart Start)
 para o ZX Spectrum 48K, o **TK90X** e o **MSX** (cartucho, MSX1 ou
 superior), escrito em C com o [z88dk](https://github.com/z88dk/z88dk).
 
-Baseado no simulador em JavaScript de Leandro Pereira
+Baseado no simulador em JavaScript de L. Pereira
 ([tia.mat.br/pense-bem](https://tia.mat.br/pense-bem/),
 [github.com/lpereira/Pense-Bem](https://github.com/lpereira/Pense-Bem)) e no
-disassembly comentado do firmware original (`testes/smartstart-with-comments.asm`,
-citado abaixo; é material de terceiros e não está no repositório, assim
-como as fotos do aparelho e do chip).
+disassembly comentado do firmware original
+([`testes/smartstart-with-comments.asm`](testes/smartstart-with-comments.asm)),
+lido bit a bit das fotos do chip desencapsulado (ver "Licença").
+
+| ZX Spectrum / TK90X | MSX |
+|:---:|:---:|
+| ![Adição no ZX Spectrum](imagens/tela-zx.png) | ![Adição no MSX](imagens/tela-msx.png) |
 
 ## Licença
 
 GPL v3 (arquivo `LICENSE`). "Pense Bem" é marca registrada da Tectoy.
+
+O disassembly em `testes/smartstart-with-comments.asm` é material de
+terceiros e não está sob a GPL. Segundo a
+[página da Arqueologia Digital sobre o Pense Bem](https://arqueologiadigital.org/topicos/pense-bem/),
+Travis Goodspeed desencapsulou o Z8 e fez a ferramenta (maskromtool) que
+leu os bits das fotos, Felipe "Juca" Sanches transcreveu a ROM A e fez o
+disassembly comentado, Erin Pinheiro transcreveu a ROM B e lrrosa mapeou
+as rotinas chamadas por CALL. Ele está aqui como referência, porque o
+código cita as rotinas pelo endereço. As fotos do aparelho e do chip
+ficam fora do repositório.
 
 ## Estado atual
 
@@ -39,14 +53,15 @@ abaixo usa as teclas do Spectrum.
   pontilhados); SPACE (LIGA) liga.
 - **Sobre** (`?`, SYMBOL + C): a qualquer momento, um cartão sobre o
   teclado mostra os créditos; qualquer tecla fecha e a atividade continua.
-- **Boas-vindas**: toca a música de abertura e pisca o `*`; as teclas 1–9
-  mostram o número e tocam as notas da escala.
+- **Boas-vindas**: toca a música de abertura e pisca o `*`. Como na ROM,
+  só as teclas de atividade valem (com a música da escolha); as outras dão
+  o bipe agudo (o simulador toca as notas das teclas 1–9).
 - **Diagnóstico**: segure LIGA por 2 segundos. Acende todos os segmentos,
   varre os dígitos 1–9 com os símbolos e as notas e depois mostra o código
   de cada tecla apertada (tabela abaixo).
 - **Livro** (L nas boas-vindas): `L` e o `-` piscando pedem o código BBS
-  (livro 01–99, seção 1–6) e ENTER confirma; código inválido toca a
-  música de erro e pede de novo. Cada pergunta mostra o número nos
+  (livro 01–99, seção 1–6, os três algarismos) e ENTER confirma; código
+  inválido toca a música de erro e pede de novo. Cada pergunta mostra o número nos
   dígitos 1–3 e um `_` para cada resposta A–D nos dígitos 4–7, piscando
   enquanto o aparelho espera a resposta. A tecla deixa aceso só o `_`
   escolhido e, depois de uma pausa, toca a música de acerto ou de erro;
@@ -57,31 +72,36 @@ abaixo usa as teclas do Spectrum.
   página de 5. Pontos: 90, menos 1 por tentativa errada, ou 100 se não
   errou nenhuma.
 - **Adição, Subtração, Multiplicação, Divisão, Aritmética** (Q, W, E, R,
-  T nas boas-vindas): 10 contas `aa ± b =` (aa de 0 a 98, b de 0 a 8) com
-  a resposta digitada nos dígitos 5–7 e ENTER; a Aritmética sorteia os
-  quatro sinais. Três tentativas por conta; depois a conta certa pisca.
-  Pontos: 100, menos 4 por tentativa errada ou 10 se errou as três.
+  T nas boas-vindas): 10 contas `aa ± b =` sorteadas como na ROM (ver
+  "Notas técnicas"), com a resposta digitada nos dígitos 5–7 e ENTER
+  (ENTER sem nada vale 0); a Aritmética sorteia os quatro sinais. As
+  músicas de acerto e erro tocam com a resposta no display. Três
+  tentativas por conta; depois a conta certa fica parada (acerto) ou
+  pisca (três erros). Pontos: 100, menos 4 por tentativa errada ou 10 se
+  errou as três.
 - **Operação** (Y): a conta vem com o resultado e o `#` piscando no lugar
   do sinal; a resposta é uma das teclas + − × ÷ (SYMBOL + K J B V).
 - **Número do meio** (O): 10 perguntas com um número nos dígitos 1–2 e
-  outro nos dígitos 5–6; a resposta é o do meio, digitada nos dígitos 3–4
-  depois do `*` piscando. Três tentativas e pontos como nas contas;
-  depois de cada pergunta a resposta aparece entre os dois números.
-- **Adivinhe o número** (P): um número de 0 a 99, entre os limites 00 e
+  outro nos dígitos 5–6 (sem zero à esquerda, como na ROM); a resposta é
+  o do meio, digitada nos dígitos 3–4 depois do `*` piscando. Três
+  tentativas e pontos como nas contas; depois de cada pergunta a resposta
+  aparece entre os dois números.
+- **Adivinhe o número** (P): um número de 1 a 99, entre os limites 0 e
   99. Cada palpite errado custa 10 pontos e vira o novo limite de baixo
   ou de cima. Acertar termina o jogo; com 10 palpites errados também, e o
   número aparece nos dígitos 3–4 junto com os pontos.
 - **Fim de jogo** (Livro, contas e números): a música da faixa de pontos
   toca com o display apagado, depois os pontos aparecem nos dígitos 5–7 e
-  ficam até a próxima tecla; o aparelho volta à escolha de atividade,
-  como nas boas-vindas mas sem a música.
+  ficam piscando até a próxima tecla; o aparelho volta à escolha de
+  atividade, como nas boas-vindas mas sem a música.
 - **Siga-me** (U): o aparelho toca uma sequência de notas (teclas 1–9) que
-  cresce uma por rodada, mostrando cada algarismo; o jogador repete. Erro
-  toca a música de erro e repete a sequência. Com 15 notas certas, toca a
-  música de vencedor e volta à escolha de atividade com o `*`.
+  cresce uma por rodada, mostrando cada algarismo; o jogador repete, e
+  cada tecla toca na hora. Uma nota errada toca, e depois vêm a música de
+  erro e a sequência de novo. Com 15 notas certas, toca a música de
+  vencedor e volta à escolha de atividade com o `*`.
 - **Memória tons** (I): as teclas 0–9 tocam e gravam até 31 notas (0 é a
-  pausa); ENTER toca a gravação. Depois de tocar, a próxima nota começa
-  outra gravação, e ENTER de novo repete a mesma.
+  pausa); ENTER toca a gravação, sem mudar o display. Depois de tocar, a
+  próxima nota começa outra gravação, e ENTER de novo repete a mesma.
 - **DESL** (CAPS + SPACE) apaga o display em qualquer atividade.
 - **Teclado na tela**: o aparelho inteiro, com o desenho do simulador
   como referência. A tecla apertada fica com as cores invertidas; nas
@@ -230,7 +250,9 @@ src/msx/           MSX (cartucho)
 tools/gerar_display.py  gera src/display_dados.c/.h e a prévia build/display.png
 tools/gerar_teclado.py  gera src/zx e src/msx/teclado_tela_dados.c e as
                         prévias build/teclado_zx.png e build/teclado_msx.png
-testes/            pesquisa: tabelas de respostas
+testes/            pesquisa: tabelas de respostas e o disassembly do
+                   firmware (material de terceiros, ver "Licença")
+imagens/           telas do README
 ```
 
 Mapa de memória do Spectrum: tabela IM2 em `0x8000`, salto da interrupção
@@ -306,14 +328,29 @@ abaixo de HIMEM.
   4 por tentativa e 10 se errou as três. Um jogo sem nenhum erro mostra
   100 com a música de vencedor. O simulador começa todas em 90, desconta
   3 por tentativa e mostra `E` com zero pontos: o 0x0E que ele leu como
-  `E` é o índice do `1` (do 100) na tabela de caracteres da ROM. O
-  sorteio das contas segue o simulador.
+  `E` é o índice do `1` (do 100) na tabela de caracteres da ROM.
+- **Contas**: seguem a ROM (rotinas 071, 080, 0D3, 2EB a 3D4 e 52F). A ROM
+  sorteia um número de 1 a 99 e outro de 1 a 9 (nunca 0) a cada tecla
+  aceita, e monta a conta com eles: `n + b`; `(n + b) − b` (se n + b passa
+  de 99, n vira n + b − 100); `n × b`, com resultado de até 3 algarismos;
+  `(n × b) ÷ b`, trocando n pelo algarismo das unidades de n + centenas
+  até o dividendo caber em 2 algarismos. Em Operação, a conta em que o
+  resultado (os dois últimos algarismos) é igual ao primeiro número (× 1,
+  ÷ 1, 25 × 5 = 125) ou em que dois sinais servem (2 ? 2, 4 ? 2 = 2) vira
+  a mesma conta com 6 e 3. O simulador sorteia 0–98 e 0–8, recusa × 1 e
+  ÷ 1 e só usa múltiplos de b na multiplicação. As pausas depois de cada
+  conta são as da ROM: PAUSE_20 no acerto, PAUSE_60 + PAUSE_20 depois de
+  três erros, sem apagar o display.
 - **Fim de jogo e Siga-me**: também seguem a ROM. Depois do placar a ROM
   salta para o laço de escolha de atividade das boas-vindas (o simulador
   recomeça a mesma atividade em 3 s); o Siga-me termina com 15 notas (o
-  simulador com 16) e volta ao `*`; o Memória tons grava até 31 notas.
-  As notas sorteadas no Siga-me (teclas 1–9) e os tempos de espera seguem
-  o simulador, que sorteia 0–9 com as notas deslocadas.
+  simulador com 16) e volta ao `*`; o Memória tons grava até 31 notas e
+  toca a gravação sem mostrar os algarismos. No Siga-me as notas são
+  sorteadas entre as teclas 1–9 (o simulador sorteia 0–9 com as notas
+  deslocadas), com PAUSE_20 antes da sequência e uma pausa de 16 × 255
+  DJNZ antes de cada nota. Na escolha de atividade a ROM toca a música 1
+  (`CgC`, a mesma do simulador) e só aceita as teclas de atividade; as
+  teclas que uma atividade não aceita dão sempre o bipe agudo.
 - **Respostas do Livro**: seguem a ROM (rotina 0E0, de 1A4 a 1D4). O
   simulador apaga o display antes e depois de mostrar o `_` errado e
   ignora o teclado por ~2,3 s, então a terceira resposta, se vinha
@@ -330,8 +367,12 @@ abaixo de HIMEM.
   10 palpites, desconta 10 pontos por erro (o simulador desconta 4 e não
   tem limite) e, se o número não sai, mostra-o com o placar. O `=` depois
   do dígito 4 acende as duas barras, como nas contas; o simulador acende
-  só a de cima. Os sorteios seguem os intervalos do simulador, porque os
-  da ROM vêm de contadores da varredura do teclado.
+  só a de cima. Os sorteios seguem a ROM: no Número do meio a base vai de
+  1 a 99 e o passo de 1 a 9 (se o número de cima passaria de 99, a base
+  vira 50); no Adivinhe o número vai de 1 a 99. Os números aparecem sem o
+  zero à esquerda (a ROM soma 0x0D ao algarismo das dezenas, e o índice
+  0x0D da tabela de caracteres é o apagado). ENTER sem nada digitado vale
+  0, como em todas as respostas numéricas da ROM.
 - **Gerador de respostas**: a fórmula do simulador JS
   (`getAnswerForQuestion`, em `gerador de respostas Pense Bem.txt`) dá as
   mesmas 14.850 respostas (99 livros × 150 perguntas) que as tabelas de

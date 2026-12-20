@@ -28,7 +28,9 @@ static void desligado_iniciar(void)
 const Atividade ativ_desligado = { desligado_iniciar, 0, 0 };
 
 /* ---------------------------------------------------------------- */
-/* Boas-vindas: '*' piscando; escolhe a atividade; 1-9 tocam notas. */
+/* Boas-vindas: '*' piscando; escolhe a atividade. Como no laço 047 da
+ * ROM, só as teclas de atividade valem; as outras dão o bipe agudo (o
+ * simulador JS toca as notas das teclas 1-9). */
 
 static void boas_vindas_aguardar(void)
 {
@@ -44,19 +46,12 @@ static void boas_vindas_iniciar(void)
 
 static void boas_vindas_tecla(uint8_t t)
 {
-    if (t >= TECLA_1 && t <= TECLA_9) {
-        display_limpar();
-        display_caractere(7, '0' + TECLA_DIGITO(t));
-        tocar_nota(nota_do_digito[TECLA_DIGITO(t)]);
-        display_limpar();
-        boas_vindas_aguardar();
-    } else if (t == TECLA_LIVRO) {
+    if (t == TECLA_LIVRO)
         nucleo_trocar(&ativ_livro);
-    } else if (t >= TECLA_ADICAO && t <= TECLA_ADIVINHE_O_NUMERO) {
+    else if (t >= TECLA_ADICAO && t <= TECLA_ADIVINHE_O_NUMERO)
         nucleo_trocar(atividade_da_tecla[t - TECLA_ADICAO]);
-    } else {
-        tocar_nota('c');
-    }
+    else
+        tocar_nota('h');
 }
 
 const Atividade ativ_boas_vindas = {
@@ -64,8 +59,8 @@ const Atividade ativ_boas_vindas = {
 };
 
 /* Fim de jogo: na ROM, as atividades voltam ao laço de escolha das
- * boas-vindas sem tocar a música; depois de um placar ele continua no
- * display até a próxima tecla. */
+ * boas-vindas sem tocar a música; depois de um placar ele continua
+ * piscando no display até a próxima tecla. */
 static void escolha_iniciar(void)
 {
 }

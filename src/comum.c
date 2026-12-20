@@ -11,16 +11,18 @@
 
 const char nota_do_digito[10] = { 'p', 'c', 'd', 'e', 'f', 'g', 'a', 'b', 'C', 'D' };
 
-uint16_t pedir_numero(uint8_t pos, uint8_t digitos)
+uint8_t algarismos_digitados;
+
+uint16_t pedir_numero(uint8_t pos, uint8_t digitos, uint8_t zeros)
 {
     char entrada[4];
-    uint16_t valor;
+    uint16_t valor = 0;
     uint8_t i, t;
-    uint8_t vazio = 1;
 
     for (i = 0; i < digitos; ++i)
         entrada[i] = ' ';
     entrada[digitos] = 0;
+    algarismos_digitados = 0;
 
     display_limpar_faixa(pos - digitos + 1, pos);
     display_caractere(pos, '-');
@@ -28,24 +30,28 @@ uint16_t pedir_numero(uint8_t pos, uint8_t digitos)
 
     for (;;) {
         t = esperar_tecla();
-        if (t == TECLA_ENTER) {
-            if (!vazio)
-                break;
-            tocar_nota('h');
-        } else if (TECLA_E_DIGITO(t)) {
-            vazio = 0;
+        if (t == TECLA_ENTER)
+            break;
+        if (TECLA_E_DIGITO(t)) {
+            if (algarismos_digitados < digitos)
+                ++algarismos_digitados;
             for (i = 1; i < digitos; ++i)
                 entrada[i - 1] = entrada[i];
             entrada[digitos - 1] = '0' + TECLA_DIGITO(t);
             display_parar_piscar(PISCA_TUDO);
+            if (!zeros) {
+                /* Como a rotina 4C8 da ROM: zeros à esquerda apagados. */
+                for (i = 0; i < digitos - 1 && entrada[i] <= '0'; ++i)
+                    entrada[i] = ' ';
+            }
             display_texto(entrada, pos);
             tocar_nota('c');
         } else {
             tocar_nota('h');
         }
     }
+    display_parar_piscar(PISCA_TUDO);
 
-    valor = 0;
     for (i = 0; i < digitos; ++i)
         valor = valor * 10 + (entrada[i] == ' ' ? 0 : entrada[i] - '0');
     return valor;
@@ -100,5 +106,7 @@ void placar_final(uint8_t pontos, uint8_t perfeito, uint8_t revelar)
         musica = MUSICA_NIVEL_0;
     tocar(musica);
     display_numero(perfeito ? 100 : pontos, 7);
+    /* Volta ao laço de escolha (047 na ROM) com tudo piscando (R1 = FF). */
+    display_piscar(PISCA_TUDO);
     nucleo_trocar(&ativ_escolha);
 }

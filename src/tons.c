@@ -1,6 +1,5 @@
 /*
- * Siga-me e Memória tons: as atividades de notas, como SigaMe e
- * MemoriaTons no simulador JS, com os limites da ROM.
+ * Siga-me e Memória tons: as atividades de notas, como na ROM.
  *
  * Cada tecla numérica toca a nota impressa nela (0 = PAUSA, 1 = DÓ ...
  * 9 = RÉ agudo) e mostra o algarismo no dígito 7.
@@ -22,24 +21,26 @@ static void tocar_digito(uint8_t d)
 
 /* ---------------------------------------------------------------- */
 /*
- * Siga-me: o aparelho toca uma sequência que cresce uma nota por vez e o
- * jogador repete. Errar toca a música de erro e repete a sequência desde
- * o começo, sem limite de tentativas. Como na ROM, quem repete 15 notas
- * ganha: música de vencedor e volta à escolha de atividade. As notas são
- * sorteadas entre as teclas 1-9.
+ * Siga-me (rotina 1DA da ROM): o aparelho toca uma sequência que cresce
+ * uma nota por vez e o jogador repete. Cada tecla numérica toca na hora;
+ * a errada toca, e depois vem a música de erro e a sequência de novo
+ * desde o começo, sem limite de tentativas. Quem repete 15 notas ganha:
+ * música de vencedor e volta à escolha de atividade. As notas são
+ * sorteadas entre as teclas 1-9; as outras teclas dão o bipe agudo.
  */
 
 #define SIGA_ME_NOTAS 15
 
 static uint8_t sequencia[SIGA_ME_NOTAS];
 
+/* PAUSE_20 e então cada nota depois de uma pausa de 16 x 255 DJNZ. */
 static void tocar_sequencia(uint8_t n)
 {
     uint8_t i;
 
+    esperar(PAUSA_20);
     for (i = 0; i < n; ++i) {
-        display_limpar();
-        esperar(2);
+        esperar(PAUSA_10);
         tocar_digito(sequencia[i]);
     }
 }
@@ -50,20 +51,19 @@ static uint8_t repetir_sequencia(uint8_t n)
     uint8_t i, t;
 
     for (i = 0; i < n; ++i) {
-        do
+        for (;;) {
             t = esperar_tecla();
-        while (!TECLA_E_DIGITO(t));
+            if (TECLA_E_DIGITO(t))
+                break;
+            tocar_nota('h');
+        }
 
+        tocar_digito(TECLA_DIGITO(t));
         if (TECLA_DIGITO(t) != sequencia[i]) {
-            display_limpar();
             tocar(MUSICA_ERRADO);
-            esperar(10);
+            display_limpar();
             return 0;
         }
-        display_limpar();
-        esperar(2);
-        tocar_digito(sequencia[i]);
-        esperar(2);
     }
     return 1;
 }
@@ -73,7 +73,6 @@ static void siga_me_iniciar(void)
     uint8_t n;
 
     tocar(MUSICA_ATIVIDADE);
-    esperar(5);
     for (n = 1; n <= SIGA_ME_NOTAS; ++n) {
         sequencia[n - 1] = 1 + sortear(9);
         do
@@ -88,9 +87,10 @@ const Atividade ativ_siga_me = { siga_me_iniciar, 0, 0 };
 
 /* ---------------------------------------------------------------- */
 /*
- * Memória tons: grava as notas tocadas (até 31, como na ROM; as outras
- * só tocam) e ENTER toca a gravação. Depois de tocar, a próxima nota
- * começa uma gravação nova; ENTER de novo repete a mesma.
+ * Memória tons (rotina 232 da ROM): grava as notas tocadas (até 31; as
+ * outras só tocam) e ENTER toca a gravação, sem mudar o display. Depois
+ * de tocar, a próxima nota começa uma gravação nova; ENTER de novo
+ * repete a mesma. As outras teclas dão o bipe agudo.
  */
 
 #define MEMORIA_NOTAS 31
@@ -118,7 +118,7 @@ static void memoria_tons_iniciar(void)
             if (!qtd)
                 continue;
             for (i = 0; i < qtd; ++i)
-                tocar_digito(gravacao[i]);
+                tocar_nota(nota_do_digito[gravacao[i]]);
             nova = 1;
             memoria_aguardar();
         } else if (TECLA_E_DIGITO(t)) {
@@ -131,7 +131,7 @@ static void memoria_tons_iniciar(void)
             if (qtd < MEMORIA_NOTAS)
                 gravacao[qtd++] = d;
         } else {
-            tocar_nota('c');
+            tocar_nota('h');
         }
     }
 }
