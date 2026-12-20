@@ -17,3 +17,11 @@ zcc_opt.def
 # Python
 __pycache__/
 *.pyc
+
+# Material de terceiros: fica só na cópia local (fotos do aparelho e do
+# chip, disassembly comentado do firmware)
+pense bem*.jpg
+pense bem simulado.png
+testes/Pense_bem.jpg
+testes/z8*.jpg
+testes/smartstart-with-comments.asm

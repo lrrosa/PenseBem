@@ -7,7 +7,13 @@ para o ZX Spectrum 48K e o **TK90X**, escrito em C com o
 Baseado no simulador em JavaScript de Leandro Pereira
 ([tia.mat.br/pense-bem](https://tia.mat.br/pense-bem/),
 [github.com/lpereira/Pense-Bem](https://github.com/lpereira/Pense-Bem)) e no
-disassembly do firmware original em `testes/smartstart-with-comments.asm`.
+disassembly comentado do firmware original (`testes/smartstart-with-comments.asm`,
+citado abaixo; é material de terceiros e não está no repositório, assim
+como as fotos do aparelho e do chip).
+
+## Licença
+
+GPL v3 (arquivo `LICENSE`). "Pense Bem" é marca registrada da Tectoy.
 
 ## Estado atual
 
