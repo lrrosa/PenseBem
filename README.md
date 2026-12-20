@@ -290,15 +290,16 @@ abaixo de HIMEM.
   edite o script e rode `python tools/gerar_teclado.py [código]`; o
   código opcional realça uma tecla nas prévias `build/teclado_zx.png` e
   `build/teclado_msx.png`. O resultado (~3,2 KB comprimidos no Spectrum,
-  ~1,9 KB no MSX) vai para `src/zx/teclado_tela_dados.c` e
+  ~2,0 KB no MSX) vai para `src/zx/teclado_tela_dados.c` e
   `src/msx/teclado_tela_dados.c`; só a ajuda das duas últimas linhas e
   as cores mudam entre as máquinas.
   As teclas ocupam células inteiras e avançam 1 pixel sobre o vão de cada
   lado, para o texto não encostar na placa. Entre teclas de cores
   diferentes só uma pode avançar (DESL. e LIGA só para a direita), e a
   parte vermelha da tecla 0 não avança porque o PAUSA já sai 1 pixel para
-  cada lado. Essa beirada não inverte no realce, o que deixa o contorno da
-  tecla apertada visível.
+  cada lado. A parte vermelha das teclas numéricas também desce 1 pixel no
+  vão de baixo, para o nome da nota não encostar na placa. Essa beirada não
+  inverte no realce, o que deixa o contorno da tecla apertada visível.
 
 - **Compilador**: o zsdcc desta versão do z88dk gerou código errado duas
   vezes em `display.c`. Com `-SO3`, a composição dos segmentos sumia. Mesmo

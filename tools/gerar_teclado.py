@@ -248,12 +248,14 @@ def desenhar(ajuda):
 
 
     # A, B, C, D: paralelogramos inclinados, 4 células de largura e 5 de altura.
+    # A beirada desce em 8 degraus iguais de 5 linhas (7 pixels de inclinação),
+    # o que deixa a forma simétrica: girada meia volta, fica igual.
     LETRAS = [(1, 'A', VERMELHO), (2, 'B', AMARELO), (3, 'C', AZUL), (4, 'D', VERDE)]
     for i, (cod, letra, cor) in enumerate(LETRAS):
         col = 2 + 4 * i
         y0, h = 9 * 8, 5 * 8
         for dy in range(h):
-            esq = col * 8 + 7 - (7 * dy) // (h - 1)
+            esq = col * 8 + 7 - dy // 5
             retangulo(esq, y0 + dy, 25, 1, cor)
         teclas.append((cod, 9, col + 1, 2, 5, cor, BRANCO))
         texto_centrado(col * 8 + 16, y0 + 15, letra, BRANCO, escala=2)
@@ -292,7 +294,8 @@ def desenhar(ajuda):
     # com a nota. 8 e 9 são as notas da oitava de cima (traço em cima).
     # PAUSA (18 pixels) sai 1 pixel de cada lado da tecla 0, em branco sobre a
     # placa; por isso a parte vermelha da tecla 0 não avança, nem a da tecla 1
-    # do lado esquerdo.
+    # do lado esquerdo. A parte vermelha também desce 1 pixel no vão de baixo,
+    # para o nome da nota não encostar na placa.
     NOTAS = ["PAUsA", "DO", "RE", "MI", "FA", "SOL", "LA", "SI", "DO", "RE"]
     for k in range(10):
         col = 2 + 3 * k
@@ -300,7 +303,7 @@ def desenhar(ajuda):
         teclas.append((cod, 15, col, 2, 2, None, None))   # duas cores: tratado abaixo
         retangulo(col * 8 - 1, 15 * 8, 18, 8, BRANCO)
         esq, dir = (0, 0) if k == 0 else (0, 1) if k == 1 else (1, 1)
-        retangulo(col * 8 - esq, 16 * 8, 16 + esq + dir, 8, VERMELHO)
+        retangulo(col * 8 - esq, 16 * 8, 16 + esq + dir, 9, VERMELHO)
         texto_centrado(col * 8 + 8, 15 * 8 + 2, str(k), AZUL)
         texto_centrado(col * 8 + 8, 16 * 8 + 3, NOTAS[k], BRANCO, maximo=18)
         if k >= 8:
