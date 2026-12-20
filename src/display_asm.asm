@@ -1,9 +1,9 @@
-; Desenho de uma célula do display (24x32 pixels). Parâmetros nas
-; variáveis globais de display.c:
+; Montagem de uma célula do display (24x32 pixels) no buffer _celula,
+; que a parte de cada máquina copia depois para a tela (display_tela).
+; Parâmetros nas variáveis globais de display.c:
 ;   _da_segs        segmentos acesos (desenhados cheios)
 ;   _da_fantasmas   segmentos que aparecem pontilhados quando apagados
 ;   _da_extra       tabela de formas extra da célula (0 = nenhuma)
-;   _da_tela        endereço na tela do canto superior esquerdo da célula
 ;
 ; As tabelas de formas vêm de tools/gerar_display.py (display_dados.c):
 ; bit (2 bytes), linha inicial y0, número de linhas n, n x 3 bytes de
@@ -12,15 +12,14 @@
 
 SECTION code_user
 
-PUBLIC _desenhar_asm
+PUBLIC _montar_celula
 
 EXTERN _celula, _dd_digito
-EXTERN _da_segs, _da_fantasmas, _da_extra, _da_tela
+EXTERN _da_segs, _da_fantasmas, _da_extra
 
-defc CEL_ALT   = 32
 defc CEL_TOTAL = 96                 ; 32 linhas x 3 bytes
 
-_desenhar_asm:
+_montar_celula:
     ; limpa o buffer da célula
     ld hl, _celula
     ld de, _celula + 1
@@ -33,8 +32,8 @@ _desenhar_asm:
     ld hl, (_da_extra)
     ld a, h
     or l
-    call nz, desenhar_tabela
-    jr copiar
+    ret z
+    ; segue em desenhar_tabela, que volta com ret
 
 ; hl = tabela de formas
 desenhar_tabela:
@@ -133,40 +132,6 @@ padrao_ok:
     inc de
     djnz linha
     jr desenhar_tabela
-
-copiar:
-    ; copia as 32 linhas do buffer para a tela
-    ld hl, (_da_tela)
-    ld de, _celula
-    ld b, CEL_ALT
-linha_tela:
-    ld a, (de)
-    ld (hl), a
-    inc de
-    inc l
-    ld a, (de)
-    ld (hl), a
-    inc de
-    inc l
-    ld a, (de)
-    ld (hl), a
-    inc de
-    dec l
-    dec l
-    inc h                           ; uma linha de pixels abaixo
-    ld a, h
-    and 7
-    jr nz, linha_ok
-    ld a, l                         ; passou de uma linha de caracteres
-    add a, 32
-    ld l, a
-    jr c, linha_ok                  ; passou de um terço da tela
-    ld a, h
-    sub 8
-    ld h, a
-linha_ok:
-    djnz linha_tela
-    ret
 
 SECTION rodata_user
 

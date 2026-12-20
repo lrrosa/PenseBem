@@ -1,8 +1,8 @@
-# Pense Bem para ZX Spectrum 48K / TK90X
+# Pense Bem para ZX Spectrum 48K / TK90X e MSX
 
 Simulador do **Pense Bem** (Tec Toy, versão brasileira do VTech Smart Start)
-para o ZX Spectrum 48K e o **TK90X**, escrito em C com o
-[z88dk](https://github.com/z88dk/z88dk).
+para o ZX Spectrum 48K, o **TK90X** e o **MSX** (cartucho, MSX1 ou
+superior), escrito em C com o [z88dk](https://github.com/z88dk/z88dk).
 
 Baseado no simulador em JavaScript de Leandro Pereira
 ([tia.mat.br/pense-bem](https://tia.mat.br/pense-bem/),
@@ -20,6 +20,10 @@ GPL v3 (arquivo `LICENSE`). "Pense Bem" é marca registrada da Tectoy.
 O aparelho liga, desliga e tem a tela de boas-vindas, o modo de
 diagnóstico, o Livro e as dez atividades das teclas amarelas: as seis
 de contas, Siga-me, Memória tons, Número do meio e Adivinhe o número.
+
+As duas máquinas têm as mesmas atividades e a mesma tela; muda o mapa
+de teclas (ver "Teclado") e, no MSX, o som sai do PSG. A descrição
+abaixo usa as teclas do Spectrum.
 
 - **Display**: 7 dígitos de 7 segmentos levemente inclinados para a
   direita, como os LEDs do aparelho. Os segmentos apagados aparecem
@@ -87,28 +91,38 @@ de contas, Siga-me, Memória tons, Número do meio e Adivinhe o número.
 ## Compilar
 
 Requer o z88dk (por padrão em `G:\nethackNext\z88dk`) e PowerShell. O
-build usa o compilador **sccz80** com a newlib (`-clib=new`); veja em
-"Notas técnicas" por que não o zsdcc.
+build usa o compilador **sccz80**: com a newlib (`-clib=new`) no
+Spectrum e com a biblioteca clássica no MSX (a newlib não tem o MSX);
+veja em "Notas técnicas" por que não o zsdcc.
 
 ```powershell
 .\build.ps1
 ```
 
-Gera em `build\`:
+Gera:
 
-| Arquivo        | Para quê                                              |
-|----------------|-------------------------------------------------------|
-| `pensebem.tap` | emuladores, DivMMC/esxDOS etc. (com carregador BASIC) |
-| `pensebem.wav` | áudio da fita, para carregar num TK90X/Spectrum real  |
+| Arquivo                  | Para quê                                              |
+|--------------------------|-------------------------------------------------------|
+| `build\zx\pensebem.tap`  | emuladores, DivMMC/esxDOS etc. (com carregador BASIC) |
+| `build\zx\pensebem.wav`  | áudio da fita, para carregar num TK90X/Spectrum real  |
+| `build\msx\pensebem.rom` | cartucho de 16 KB para MSX (emuladores, flash cart)   |
 
-Opções: `-Z88dk <pasta>` (ou a variável de ambiente `Z88DK`) e `-SemWav`.
+Opções: `-Maquina zx|msx|todas` (padrão: todas), `-Z88dk <pasta>` (ou a
+variável de ambiente `Z88DK`) e `-SemWav`.
 
 ## Rodar
 
-- **Emulador**: abra `build\pensebem.tap` como máquina *ZX Spectrum 48k* ou
-  *Microdigital TK90X* (o ZEsarUX tem as duas).
-- **TK90X real**: digite `LOAD ""` e toque `build\pensebem.wav` no volume
-  alto, ligado à entrada EAR.
+- **Emulador de Spectrum**: abra `build\zx\pensebem.tap` como máquina
+  *ZX Spectrum 48k* ou *Microdigital TK90X* (o ZEsarUX tem as duas).
+- **TK90X real**: digite `LOAD ""` e toque `build\zx\pensebem.wav` no
+  volume alto, ligado à entrada EAR.
+- **MSX**: `build\msx\pensebem.rom` como cartucho, em qualquer MSX com 16
+  KB de RAM. Testado no openMSX (C-BIOS MSX1 BR a 60 Hz e EU a 50 Hz) e
+  no MAME (Casio MX-10, com a BIOS original):
+
+  ```powershell
+  openmsx -machine C-BIOS_MSX1_BR -cart build\msx\pensebem.rom
+  ```
 
 O programa começa com o aparelho desligado: aperte SPACE (LIGA).
 
@@ -117,28 +131,31 @@ O programa começa com o aparelho desligado: aperte SPACE (LIGA).
 Mapeamento posicional: a fileira Q–P corresponde à fileira de teclas amarelas
 do aparelho, na mesma ordem.
 
-| Pense Bem                    | Spectrum / TK90X      | Código |
-|------------------------------|-----------------------|-------:|
-| A, B, C, D                   | A, B, C, D            |  1–4   |
-| ENTER                        | ENTER                 |   5    |
-| LIVRO                        | L                     |   6    |
-| DESL.                        | BREAK (CAPS + SPACE)  |   7    |
-| LIGA                         | SPACE                 |   8    |
-| +  −  ×  ÷                   | SYMBOL SHIFT + K J B V|  9–12  |
-| 0 (PAUSA) … 9                | 0 … 9                 | 13–22  |
-| Adição                       | Q                     |  23    |
-| Subtração                    | W                     |  24    |
-| Multiplicação                | E                     |  25    |
-| Divisão                      | R                     |  26    |
-| Aritmética                   | T                     |  27    |
-| Operação                     | Y                     |  28    |
-| Siga-me                      | U                     |  29    |
-| Memória tons                 | I                     |  30    |
-| Número do meio               | O                     |  31    |
-| Adivinhe o número            | P                     |  32    |
-| (tela Sobre)                 | SYMBOL SHIFT + C (?)  |   —    |
+| Pense Bem                    | Spectrum / TK90X      | MSX            | Código |
+|------------------------------|-----------------------|----------------|-------:|
+| A, B, C, D                   | A, B, C, D            | A, B, C, D     |  1–4   |
+| ENTER                        | ENTER                 | RETURN         |   5    |
+| LIVRO                        | L                     | L              |   6    |
+| DESL.                        | BREAK (CAPS + SPACE)  | STOP           |   7    |
+| LIGA                         | SPACE                 | SPACE          |   8    |
+| +  −  ×  ÷                   | SYMBOL SHIFT + K J B V| F1 F2 F3 F4    |  9–12  |
+| 0 (PAUSA) … 9                | 0 … 9                 | 0 … 9          | 13–22  |
+| Adição                       | Q                     | Q              |  23    |
+| Subtração                    | W                     | W              |  24    |
+| Multiplicação                | E                     | E              |  25    |
+| Divisão                      | R                     | R              |  26    |
+| Aritmética                   | T                     | T              |  27    |
+| Operação                     | Y                     | Y              |  28    |
+| Siga-me                      | U                     | U              |  29    |
+| Memória tons                 | I                     | I              |  30    |
+| Número do meio               | O                     | O              |  31    |
+| Adivinhe o número            | P                     | P              |  32    |
+| (tela Sobre)                 | SYMBOL SHIFT + C (?)  | F5             |   —    |
 
-O código é o que o modo de diagnóstico mostra no display.
+O código é o que o modo de diagnóstico mostra no display. No MSX as
+operações ficam nas teclas de função porque os sinais + − × ÷ mudam de
+lugar entre os teclados (internacional, japonês, Expert, Hotbit), enquanto
+letras, dígitos e teclas de função ficam no mesmo ponto da matriz.
 
 ## Decisões de projeto
 
@@ -151,6 +168,13 @@ O código é o que o modo de diagnóstico mostra no display.
   lido direto na porta 0xFE, fonte e gráficos próprios, IM2 própria); só a
   tela Sobre usa a fonte da ROM, achada pela variável CHARS. Os tempos se
   adaptam a 50 Hz ou 60 Hz.
+- **MSX**: cartucho (não fita nem disco), porque roda em qualquer MSX e
+  no C-BIOS, que não carrega fitas. MSX1 com 16 KB de RAM basta. O
+  teclado é lido direto na PPI; da BIOS só se usam a interrupção (gancho
+  H.TIMI) e a fonte da tela Sobre.
+- **Código comum**: atividades, núcleo e a lógica do display ficam em
+  `src/`; o que depende da máquina (tela, teclado, som, relógio, tela
+  Sobre) fica em `src/zx/` e `src/msx/`, com as mesmas funções.
 - **Teclado na tela**: as teclas têm 16 pixels de largura, então as
   amarelas mostram abreviações (ADIÇ, SUBT, MULT, DIVI, ARIT, OPER, SIGA,
   TONS, MEIO, ADIV) e o nome inteiro aparece numa linha de status enquanto
@@ -161,34 +185,58 @@ O código é o que o modo de diagnóstico mostra no display.
 ## Organização
 
 ```
-build.ps1          compilação
-src/zpragma.inc    configuração do CRT (mapa de memória)
-src/main.c         inicialização
-src/relogio.c/.h   interrupção IM2, décimos de segundo, detecção 50/60 Hz
-src/relogio_asm.asm  medida da duração de um quadro
-src/nucleo.c/.h    troca de atividades, LIGA/DESL, esperar, tocar, ler teclas
-src/sistema.c      atividades desligado, boas-vindas e diagnóstico
-src/comum.c/.h     entrada de número, sorteio, pontuação e placar final
-src/livro.c        atividade Livro (respostas dos livros)
-src/aritmetica.c   Adição, Subtração, Multiplicação, Divisão, Aritmética, Operação
-src/tons.c         Siga-me e Memória tons
-src/numeros.c      Número do meio e Adivinhe o número
-src/display.c/.h   display de LEDs: segmentos, sinais especiais, piscar
-src/display_asm.asm  montagem de uma célula do display e cópia para a tela
-src/display_dados.c/.h  formas dos segmentos e rótulo (gerados; não editar)
-tools/gerar_display.py  gera display_dados.c/.h e a prévia build/display.png
-src/sobre.c/.h     tela Sobre (créditos)
-src/teclado.c/.h   leitura do teclado -> teclas do Pense Bem
-src/teclado_tela.c/.h  teclado desenhado: realce e linha de status
-src/teclado_tela_dados.c  desenho do teclado (gerado; não editar)
-tools/gerar_teclado.py  gera teclado_tela_dados.c e a prévia build/teclado.png
-src/som.c/.h       notas e músicas no beeper
-src/som_asm.asm    laço de geração de som
-testes/            pesquisa: disassembly, tabelas de respostas, fotos
+build.ps1          compilação (ZX e MSX)
+
+src/               comum às duas máquinas
+  nucleo.c/.h      troca de atividades, LIGA/DESL, esperar, tocar, ler teclas
+  sistema.c        atividades desligado, boas-vindas e diagnóstico
+  comum.c/.h       entrada de número, sorteio, pontuação e placar final
+  livro.c          atividade Livro (respostas dos livros)
+  aritmetica.c     Adição, Subtração, Multiplicação, Divisão, Aritmética, Operação
+  tons.c           Siga-me e Memória tons
+  numeros.c        Número do meio e Adivinhe o número
+  display.c/.h     display de LEDs: segmentos, sinais especiais, piscar
+  display_asm.asm  montagem de uma célula do display (24x32 pixels)
+  display_dados.c/.h  formas dos segmentos e rótulo (gerados; não editar)
+  display_tela.h   o que cada máquina faz no display: painel e cópia da célula
+  relogio.h        relógio de décimos de segundo
+  som.h            notas (parâmetros da ROM) e músicas
+  teclado.h        códigos das teclas do Pense Bem
+  teclado_tela.h, sobre.h
+
+src/zx/            ZX Spectrum 48K / TK90X
+  zpragma.inc      configuração do CRT (mapa de memória)
+  main.c           inicialização
+  relogio.c        interrupção IM2, detecção 50/60 Hz
+  relogio_asm.asm  medida da duração de um quadro
+  display_tela.c   painel, barrinhas, rótulo; display_tela_asm.asm copia a célula
+  teclado.c        leitura da porta 0xFE
+  teclado_tela.c   teclado desenhado: realce e linha de status
+  teclado_tela_dados.c  desenho do teclado (gerado; não editar)
+  sobre.c          tela Sobre (fonte da ROM)
+  som.c, som_asm.asm  beeper
+
+src/msx/           MSX (cartucho)
+  zpragma.inc, main.c
+  vdp.c/.h, vdp_asm.asm  Screen 2 e acesso à VRAM
+  relogio.c, relogio_asm.asm  gancho H.TIMI, detecção 50/60 Hz
+  display_tela.c, display_tela_asm.asm
+  teclado.c, teclado_asm.asm  matriz de teclado pela PPI
+  teclado_tela.c, teclado_tela_dados.c
+  sobre.c          tela Sobre (fonte da BIOS)
+  som.c, som_asm.asm  PSG
+  salto_asm.asm    setjmp/longjmp (ver "Notas técnicas")
+
+tools/gerar_display.py  gera src/display_dados.c/.h e a prévia build/display.png
+tools/gerar_teclado.py  gera src/zx e src/msx/teclado_tela_dados.c e as
+                        prévias build/teclado_zx.png e build/teclado_msx.png
+testes/            pesquisa: tabelas de respostas
 ```
 
-Mapa de memória: tabela IM2 em `0x8000`, salto da interrupção em `0x8181`,
-programa a partir de `0x8184` (tudo fora da RAM contendida), pilha no topo.
+Mapa de memória do Spectrum: tabela IM2 em `0x8000`, salto da interrupção
+em `0x8181`, programa a partir de `0x8184` (tudo fora da RAM contendida),
+pilha no topo. No MSX: cartucho em `0x4000`, variáveis em `0xC000`, pilha
+abaixo de HIMEM.
 
 ## Roteiro
 
@@ -202,6 +250,8 @@ programa a partir de `0x8184` (tudo fora da RAM contendida), pilha no topo.
 5. ~~Atividades, com pontuação e músicas: Livro, Adição, Subtração,
    Multiplicação, Divisão, Aritmética, Operação, Siga-me, Memória tons,
    Número do meio, Adivinhe o número.~~ Feito.
+6. ~~Versão para MSX (cartucho, MSX1), com o código comum separado do
+   que depende da máquina.~~ Feita; testada em emuladores, falta um MSX real.
 
 ## Notas técnicas
 
@@ -209,8 +259,11 @@ programa a partir de `0x8184` (tudo fora da RAM contendida), pilha no topo.
   a fonte 3x5 própria, e convertido para bitmap + atributos. O script
   recusa qualquer célula 8x8 com mais de duas cores. Para mudar o layout,
   edite o script e rode `python tools/gerar_teclado.py [código]`; o
-  código opcional realça uma tecla na prévia `build/teclado.png`. O
-  resultado (~3,2 KB comprimidos) vai para `src/teclado_tela_dados.c`.
+  código opcional realça uma tecla nas prévias `build/teclado_zx.png` e
+  `build/teclado_msx.png`. O resultado (~3,2 KB comprimidos no Spectrum,
+  ~1,9 KB no MSX) vai para `src/zx/teclado_tela_dados.c` e
+  `src/msx/teclado_tela_dados.c`; só a ajuda das duas últimas linhas e
+  as cores mudam entre as máquinas.
   As teclas ocupam células inteiras e avançam 1 pixel sobre o vão de cada
   lado, para o texto não encostar na placa. Entre teclas de cores
   diferentes só uma pode avançar (DESL. e LIGA só para a direita), e a
@@ -286,3 +339,27 @@ programa a partir de `0x8184` (tudo fora da RAM contendida), pilha no topo.
   poucas linhas. Na revisão (seção 6) o simulador sorteia qualquer
   pergunta de 1 a 150; aqui vale o que se observou no aparelho real, uma
   pergunta de cada página de 5.
+- **MSX, tela**: Screen 2 do TMS9918 com a tabela de nomes 0..255 em cada
+  terço, o que vira um bitmap de 256x192 com duas cores por linha de 8
+  pixels; o desenho do Spectrum (duas cores por bloco de 8x8) passa
+  direto. As cores trocam pelas mais próximas do TMS9918: vermelho 8,
+  amarelo 11 (o 10 é mostarda), azul 4 (o 5 é lilás), verde 2, cinza 14
+  no corpo; o preto é o 1, porque o 0 é transparente. Os acessos à VRAM
+  respeitam o mínimo de ~29 T-states do TMS9918 com a tela ligada, e o
+  endereço é escrito com as interrupções desligadas (a interrupção da BIOS
+  lê o status do VDP, que desencontraria os dois bytes).
+- **MSX, relógio**: a interrupção passa pela BIOS, que chama o gancho
+  H.TIMI; ali fica a contagem dos quadros (o gancho anterior continua
+  sendo chamado). 50 ou 60 Hz são detectados medindo um quadro com um laço
+  de 28 T-states (com a espera de M1 do MSX): ~2.110 voltas a 60 Hz e
+  ~2.525 a 50 Hz no openMSX; o limiar é 2.300.
+- **MSX, som**: o PSG faz a mesma onda quadrada do piezo, com a afinação
+  exata da ROM (período do tom = (20p + 28) × 0,0745739). A duração é um
+  laço de espera com a mesma volta de 28 T-states da medida do quadro, o
+  que já desconta o tempo da interrupção: no openMSX a 60 Hz as notas
+  ficam a 0,5% da ROM; a 50 Hz, 1,5–3% mais longas. Volume 13 de 15.
+- **MSX, setjmp**: a biblioteca clássica do z88dk põe `l_setjmp` e
+  `l_longjmp` na seção `code_setjmp`, que o CRT do MSX não posiciona: o
+  ligador as deixava no endereço 0, e o `setjmp()` do núcleo caía no
+  ENASLT da BIOS (0x0024), que tirava a RAM da página 3. `salto_asm.asm`
+  traz uma cópia das duas em `code_user`.

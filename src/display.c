@@ -8,36 +8,21 @@
  * do dígito 2 e '=' depois do 4).
  *
  * As formas dos segmentos vêm de tools/gerar_display.py
- * (display_dados.c) e o desenho é feito em display_asm.asm. Os
- * segmentos apagados aparecem sempre com um pontilhado ralo, mesmo com o
- * aparelho desligado: é o LED apagado visto através do acrílico
- * vermelho.
+ * (display_dados.c); a célula é montada em display_asm.asm e copiada
+ * para a tela pela parte de cada máquina (display_tela.c em src/zx e
+ * src/msx). Os segmentos apagados aparecem sempre com um pontilhado
+ * ralo, mesmo com o aparelho desligado: é o LED apagado visto através
+ * do acrílico vermelho.
  *
  * Regras de limpar, sinais especiais e piscar seguem o simulador JS
  * (objeto Display de pensebem.js).
  */
 
-#include <arch/zx.h>
 #include <string.h>
 #include "display.h"
 #include "display_dados.h"
+#include "display_tela.h"
 #include "relogio.h"
-
-/* Posição do display na tela. */
-#define TOPO_PX        12      /* linha de pixel do topo das células */
-#define COLUNA_DIG1     6      /* coluna (em bytes) do dígito 1 */
-#define CEL_ALT        32
-#define CEL_BYTES       3
-
-/* Painel preto em volta dos dígitos (em células de 8x8); a última linha
- * tem o rótulo "Pense Bem" e as quatro barrinhas coloridas do aparelho. */
-#define PAINEL_LIN0     1
-#define PAINEL_LIN1     6
-#define PAINEL_COL0     3
-#define PAINEL_COL1    28
-
-#define ATTR_PAINEL    (PAPER_BLACK | INK_RED | BRIGHT)
-#define ATTR_ROTULO    (PAPER_BLACK | INK_WHITE)
 
 /* Formas extra de cada célula, além dos 7 segmentos. */
 static const uint8_t *const extra[DISPLAY_DIGITOS + 1] = {
@@ -56,9 +41,8 @@ uint8_t celula[CEL_ALT * CEL_BYTES];             /* a célula montada */
 uint16_t da_segs;                                /* segmentos acesos */
 uint16_t da_fantasmas;                           /* segmentos pontilhados */
 const uint8_t *da_extra;                         /* formas extra da célula */
-uint8_t *da_tela;                                /* canto da célula na tela */
 
-extern void desenhar_asm(void);
+extern void montar_celula(void);
 
 /* Monta a célula (formas acesas cheias, apagadas pontilhadas) e copia
  * para a tela. */
@@ -70,8 +54,8 @@ static void desenhar_celula(uint8_t pos, uint16_t segs)
      * alinhavam com os dos dígitos vizinhos, parecendo uni-los. */
     da_fantasmas = SEG_DIGITO;
     da_extra = extra[pos];
-    da_tela = zx_pxy2saddr((COLUNA_DIG1 + (pos - 1) * CEL_BYTES) * 8, TOPO_PX);
-    desenhar_asm();
+    montar_celula();
+    tela_celula(pos);
 }
 
 /* Segmentos visíveis agora, considerando o piscar. */
@@ -118,49 +102,9 @@ static void mudar(uint8_t pos, uint16_t manter, uint16_t novos)
     refrescar(pos);
 }
 
-/* Barrinhas vermelha, amarela, azul e verde: 12x2 pixels cada, começando
- * no meio da coluna dada (nunca duas na mesma célula). */
-static const uint8_t barra_coluna[4] = { 16, 19, 22, 25 };
-static const uint8_t barra_cor[4] = { INK_RED, INK_YELLOW, INK_BLUE, INK_GREEN };
-#define BARRA_Y  (PAINEL_LIN1 * 8 + 2)
-
-static void desenhar_barras(void)
-{
-    uint8_t i, y, c;
-    uint8_t *p;
-
-    for (i = 0; i < 4; ++i) {
-        c = barra_coluna[i];
-        for (y = BARRA_Y; y < BARRA_Y + 2; ++y) {
-            p = zx_pxy2saddr(c * 8, y);
-            p[0] = 0x0F;
-            p[1] = 0xFF;
-        }
-        p = zx_cxy2aaddr(c, PAINEL_LIN1);
-        p[0] = p[1] = PAPER_BLACK | barra_cor[i] | BRIGHT;
-    }
-}
-
-/* "Pense Bem" no lugar do "TECTOY" do aparelho. */
-static void desenhar_rotulo(void)
-{
-    uint8_t y;
-    const uint8_t *r = dd_rotulo;
-
-    for (y = 0; y < ROTULO_LINHAS; ++y, r += ROTULO_BYTES)
-        memcpy(zx_pxy2saddr(ROTULO_COLUNA * 8, ROTULO_Y + y), r, ROTULO_BYTES);
-    memset(zx_cxy2aaddr(ROTULO_COLUNA, PAINEL_LIN1), ATTR_ROTULO, ROTULO_BYTES);
-}
-
 void display_iniciar(void)
 {
-    uint8_t lin;
-
-    for (lin = PAINEL_LIN0; lin <= PAINEL_LIN1; ++lin)
-        memset(zx_cxy2aaddr(PAINEL_COL0, lin), ATTR_PAINEL,
-               PAINEL_COL1 - PAINEL_COL0 + 1);
-    desenhar_barras();
-    desenhar_rotulo();
+    tela_painel();
 
     memset(conteudo, 0, sizeof(conteudo));
     memset(desenhado, 0xFF, sizeof(desenhado));   /* força o redesenho */

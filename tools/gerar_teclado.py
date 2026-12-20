@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
 """
-Gera o desenho do teclado do Pense Bem para a tela do Spectrum.
+Gera o desenho do teclado do Pense Bem para a tela do Spectrum e do MSX.
 
 O desenho é feito aqui, em pixels coloridos, e depois convertido para o
 formato da tela (bitmap + atributos), conferindo que cada bloco de 8x8
-tem no máximo duas cores (tinta e papel). Saídas:
+tem no máximo duas cores (tinta e papel). O MSX (Screen 2 do TMS9918)
+aceita duas cores por linha de 8 pixels, então a mesma conversão serve;
+só a ajuda das duas últimas linhas e a paleta mudam. Saídas:
 
-  src/teclado_tela_dados.c   bitmap e atributos das linhas 8..23 da tela
-                             (comprimidos), retângulos de realce de cada
-                             tecla e os nomes das teclas amarelas para a
-                             linha de status
-  build/teclado.png          prévia (com uma tecla realçada)
+  src/zx/teclado_tela_dados.c   bitmap e atributos das linhas 8..23 da
+                                tela (comprimidos), retângulos de realce
+                                de cada tecla e os nomes das teclas
+                                amarelas para a linha de status
+  src/msx/teclado_tela_dados.c  o mesmo, com padrões e cores na ordem
+                                da VRAM do Screen 2
+  build/teclado_zx.png          prévias (com uma tecla realçada)
+  build/teclado_msx.png
 
-Uso:  python tools/gerar_teclado.py
+Uso:  python tools/gerar_teclado.py [código da tecla realçada na prévia]
 
 Layout (em células de 8x8), baseado no desenho do simulador JS:
   linhas 0..7    unidade do display (desenhada por display.c)
@@ -39,6 +44,19 @@ AMARELO = (6, 1)
 BRANCO = (7, 1)
 CORPO = (7, 0)        # branco sem BRIGHT (cinza claro), como a borda
 AZUL_ESCURO = (1, 0)  # texto da linha de status (sem BRIGHT, como o corpo)
+
+# Cor do TMS9918 (MSX) que substitui cada cor do Spectrum. O 0 é
+# transparente (mostra a borda), por isso o preto é o 1.
+MSX = {
+    PRETO: 1,
+    AZUL: 4,           # azul escuro (o azul claro é lilás)
+    VERMELHO: 8,       # vermelho médio
+    VERDE: 2,          # verde médio
+    AMARELO: 11,       # amarelo claro (o escuro é mostarda)
+    BRANCO: 15,
+    CORPO: 14,         # cinza
+    AZUL_ESCURO: 4,
+}
 
 LARGURA, ALTURA = 256, 192
 LIN0 = 8              # primeira linha de células gerada
@@ -142,7 +160,7 @@ def largura_texto(s, espacos=None):
 # ---------------------------------------------------------------------
 # Tela em pixels coloridos
 
-tela = [[PRETO] * LARGURA for _ in range(ALTURA)]
+tela = None
 
 
 def retangulo(x, y, w, h, cor):
@@ -183,120 +201,126 @@ def desenho(x, y, linhas, cor):
 
 
 # ---------------------------------------------------------------------
-# Corpo e placa
+# Ajuda com o mapa de teclas de cada máquina (duas últimas linhas).
 
-retangulo(0, LIN0 * 8, LARGURA, (LIN1 - LIN0 + 1) * 8, CORPO)
-retangulo(0, 8 * 8, LARGURA, 13 * 8, PRETO)          # placa: linhas 8..20
-
-# Cada tecla: código, retângulo de células que acende (lin, col, w, h),
-# cor do papel e cor do texto (a tinta das células de dentro da tecla).
-#
-# As teclas ocupam células inteiras e mais 1 pixel da célula do vão de
-# cada lado (esq/dir), para o texto não encostar na placa. A célula do vão
-# só aceita a cor de uma tecla além do preto: entre teclas de cores
-# diferentes, só uma delas avança. Essa beirada não inverte no realce.
-teclas = []
-
-
-def tecla(codigo, lin, col, w, h, papel, tinta, esq=1, dir=1):
-    teclas.append((codigo, lin, col, w, h, papel, tinta))
-    retangulo(col * 8 - esq, lin * 8, w * 8 + esq + dir, h * 8, papel)
-
-
-# A, B, C, D: paralelogramos inclinados, 4 células de largura e 5 de altura.
-LETRAS = [(1, 'A', VERMELHO), (2, 'B', AMARELO), (3, 'C', AZUL), (4, 'D', VERDE)]
-for i, (cod, letra, cor) in enumerate(LETRAS):
-    col = 2 + 4 * i
-    y0, h = 9 * 8, 5 * 8
-    for dy in range(h):
-        esq = col * 8 + 7 - (7 * dy) // (h - 1)
-        retangulo(esq, y0 + dy, 25, 1, cor)
-    teclas.append((cod, 9, col + 1, 2, 5, cor, BRANCO))
-    texto_centrado(col * 8 + 16, y0 + 15, letra, BRANCO, escala=2)
-
-# Teclas pequenas, alinhadas com as teclas numéricas 6..9.
-PEQUENAS = [
-    # Texto azul, como no simulador. DESL. e LIGA só avançam para a
-    # direita: o vão à esquerda é da tecla de outra cor.
-    (5, "enTeR", BRANCO, AZUL, [1, 1, 0, 1], 1),   # "Te" encostados
-    (6, "LIVRO", BRANCO, AZUL, None, 1),
-    (7, "DeSL.", VERMELHO, BRANCO, None, 0),
-    (8, "LIGA", VERDE, BRANCO, None, 0),
-]
-for i, (cod, nome, papel, tinta, esp, esq) in enumerate(PEQUENAS):
-    col = 20 + 3 * i
-    tecla(cod, 9, col, 2, 2, papel, tinta, esq=esq)
-    texto_centrado(col * 8 + 8, 9 * 8 + 6, nome, tinta, esp, maximo=16)
-
-# Operações, alinhadas com as teclas amarelas 6..9.
-SIMBOLOS = {
-    9: ["...##...", "...##...", "...##...", "########", "########",
-        "...##...", "...##...", "...##..."],
-    10: ["........", "........", "........", "########", "########",
-         "........", "........", "........"],
-    11: ["##....##", ".##..##.", "..####..", "...##...", "..####..",
-         ".##..##.", "##....##", "........"],
-    12: ["...##...", "...##...", "........", "########", "########",
-         "........", "...##...", "...##..."],
+AJUDA = {
+    'zx': [
+        "0-9 A-D ENTER: IGUAIS   L: LIVRO   Q-P: ATIVIDADES   ?: SOBRE",
+        "SYMBOL+K J B V: + - * %   SPACE: LIGA   CAPS+SPACE: DESL.",
+    ],
+    'msx': [
+        "0-9 A-D: IGUAIS   RETURN: ENTER   L: LIVRO   Q-P: ATIVIDADES",
+        "F1-F4: + - * %   F5: SOBRE   SPACE: LIGA   STOP: DESL.",
+    ],
 }
-for i, cod in enumerate((9, 10, 11, 12)):
-    col = 19 + 3 * i
-    tecla(cod, 12, col, 2, 2, AZUL, BRANCO)   # vãos azul/azul: avança dos dois lados
-    desenho(col * 8 + 4, 12 * 8 + 4, SIMBOLOS[cod], BRANCO)
 
-# Teclas numéricas: metade de cima branca com o dígito, de baixo vermelha
-# com a nota. 8 e 9 são as notas da oitava de cima (traço em cima).
-# PAUSA (18 pixels) sai 1 pixel de cada lado da tecla 0, em branco sobre a
-# placa; por isso a parte vermelha da tecla 0 não avança, nem a da tecla 1
-# do lado esquerdo.
-NOTAS = ["PAUsA", "DO", "RE", "MI", "FA", "SOL", "LA", "SI", "DO", "RE"]
-for k in range(10):
-    col = 2 + 3 * k
-    cod = 13 + k
-    teclas.append((cod, 15, col, 2, 2, None, None))   # duas cores: tratado abaixo
-    retangulo(col * 8 - 1, 15 * 8, 18, 8, BRANCO)
-    esq, dir = (0, 0) if k == 0 else (0, 1) if k == 1 else (1, 1)
-    retangulo(col * 8 - esq, 16 * 8, 16 + esq + dir, 8, VERMELHO)
-    texto_centrado(col * 8 + 8, 15 * 8 + 2, str(k), AZUL)
-    texto_centrado(col * 8 + 8, 16 * 8 + 3, NOTAS[k], BRANCO, maximo=18)
-    if k >= 8:
-        retangulo(col * 8 + 5, 16 * 8 + 1, 7, 1, BRANCO)
-
-# Teclas amarelas (atividades), com abreviações.
-ABREV = ["ADIÇ", "SUBT", "MULT", "DIVI", "ARIT", "OPER", "SIGA", "TONS",
-         "MEIO", "ADIV"]
+# Nomes completos das teclas amarelas, para a linha de status.
 NOMES = ["ADIÇÃO", "SUBTRAÇÃO", "MULTIPLICAÇÃO", "DIVISÃO", "ARITMÉTICA",
          "OPERAÇÃO", "SIGA-ME", "MEMÓRIA TONS", "NÚMERO DO MEIO",
          "ADIVINHE O NÚMERO"]
-for k in range(10):
-    col = 1 + 3 * k
-    tecla(23 + k, 18, col, 2, 2, AMARELO, PRETO)
-    texto_centrado(col * 8 + 8, 18 * 8 + 5, ABREV[k], PRETO, maximo=16)
 
-# Ajuda nas duas últimas linhas.
-AJUDA = [
-    "0-9 A-D ENTER: IGUAIS   L: LIVRO   Q-P: ATIVIDADES   ?: SOBRE",
-    "SYMBOL+K J B V: + - * %   SPACE: LIGA   CAPS+SPACE: DESL.",
-]
-for i, linha in enumerate(AJUDA):
-    texto_centrado(128, (22 + i) * 8 + 2, linha, PRETO, maximo=LARGURA - 4)
+# Teclas desenhadas: código, retângulo de células que acende
+# (lin, col, w, h), cor do papel e cor do texto.
+teclas = []
+
+
+def desenhar(ajuda):
+    global tela
+    tela = [[PRETO] * LARGURA for _ in range(ALTURA)]
+    teclas.clear()
+
+    # ---------------------------------------------------------------------
+    # Corpo e placa
+
+    retangulo(0, LIN0 * 8, LARGURA, (LIN1 - LIN0 + 1) * 8, CORPO)
+    retangulo(0, 8 * 8, LARGURA, 13 * 8, PRETO)          # placa: linhas 8..20
+
+    # Cada tecla acende um retângulo de células com o papel e a tinta
+    # (a cor do texto) dados.
+    #
+    # As teclas ocupam células inteiras e mais 1 pixel da célula do vão de
+    # cada lado (esq/dir), para o texto não encostar na placa. A célula do vão
+    # só aceita a cor de uma tecla além do preto: entre teclas de cores
+    # diferentes, só uma delas avança. Essa beirada não inverte no realce.
+    def tecla(codigo, lin, col, w, h, papel, tinta, esq=1, dir=1):
+        teclas.append((codigo, lin, col, w, h, papel, tinta))
+        retangulo(col * 8 - esq, lin * 8, w * 8 + esq + dir, h * 8, papel)
+
+
+    # A, B, C, D: paralelogramos inclinados, 4 células de largura e 5 de altura.
+    LETRAS = [(1, 'A', VERMELHO), (2, 'B', AMARELO), (3, 'C', AZUL), (4, 'D', VERDE)]
+    for i, (cod, letra, cor) in enumerate(LETRAS):
+        col = 2 + 4 * i
+        y0, h = 9 * 8, 5 * 8
+        for dy in range(h):
+            esq = col * 8 + 7 - (7 * dy) // (h - 1)
+            retangulo(esq, y0 + dy, 25, 1, cor)
+        teclas.append((cod, 9, col + 1, 2, 5, cor, BRANCO))
+        texto_centrado(col * 8 + 16, y0 + 15, letra, BRANCO, escala=2)
+
+    # Teclas pequenas, alinhadas com as teclas numéricas 6..9.
+    PEQUENAS = [
+        # Texto azul, como no simulador. DESL. e LIGA só avançam para a
+        # direita: o vão à esquerda é da tecla de outra cor.
+        (5, "enTeR", BRANCO, AZUL, [1, 1, 0, 1], 1),   # "Te" encostados
+        (6, "LIVRO", BRANCO, AZUL, None, 1),
+        (7, "DeSL.", VERMELHO, BRANCO, None, 0),
+        (8, "LIGA", VERDE, BRANCO, None, 0),
+    ]
+    for i, (cod, nome, papel, tinta, esp, esq) in enumerate(PEQUENAS):
+        col = 20 + 3 * i
+        tecla(cod, 9, col, 2, 2, papel, tinta, esq=esq)
+        texto_centrado(col * 8 + 8, 9 * 8 + 6, nome, tinta, esp, maximo=16)
+
+    # Operações, alinhadas com as teclas amarelas 6..9.
+    SIMBOLOS = {
+        9: ["...##...", "...##...", "...##...", "########", "########",
+            "...##...", "...##...", "...##..."],
+        10: ["........", "........", "........", "########", "########",
+             "........", "........", "........"],
+        11: ["##....##", ".##..##.", "..####..", "...##...", "..####..",
+             ".##..##.", "##....##", "........"],
+        12: ["...##...", "...##...", "........", "########", "########",
+             "........", "...##...", "...##..."],
+    }
+    for i, cod in enumerate((9, 10, 11, 12)):
+        col = 19 + 3 * i
+        tecla(cod, 12, col, 2, 2, AZUL, BRANCO)   # vãos azul/azul: avança dos dois lados
+        desenho(col * 8 + 4, 12 * 8 + 4, SIMBOLOS[cod], BRANCO)
+
+    # Teclas numéricas: metade de cima branca com o dígito, de baixo vermelha
+    # com a nota. 8 e 9 são as notas da oitava de cima (traço em cima).
+    # PAUSA (18 pixels) sai 1 pixel de cada lado da tecla 0, em branco sobre a
+    # placa; por isso a parte vermelha da tecla 0 não avança, nem a da tecla 1
+    # do lado esquerdo.
+    NOTAS = ["PAUsA", "DO", "RE", "MI", "FA", "SOL", "LA", "SI", "DO", "RE"]
+    for k in range(10):
+        col = 2 + 3 * k
+        cod = 13 + k
+        teclas.append((cod, 15, col, 2, 2, None, None))   # duas cores: tratado abaixo
+        retangulo(col * 8 - 1, 15 * 8, 18, 8, BRANCO)
+        esq, dir = (0, 0) if k == 0 else (0, 1) if k == 1 else (1, 1)
+        retangulo(col * 8 - esq, 16 * 8, 16 + esq + dir, 8, VERMELHO)
+        texto_centrado(col * 8 + 8, 15 * 8 + 2, str(k), AZUL)
+        texto_centrado(col * 8 + 8, 16 * 8 + 3, NOTAS[k], BRANCO, maximo=18)
+        if k >= 8:
+            retangulo(col * 8 + 5, 16 * 8 + 1, 7, 1, BRANCO)
+
+    # Teclas amarelas (atividades), com abreviações.
+    ABREV = ["ADIÇ", "SUBT", "MULT", "DIVI", "ARIT", "OPER", "SIGA", "TONS",
+             "MEIO", "ADIV"]
+    for k in range(10):
+        col = 1 + 3 * k
+        tecla(23 + k, 18, col, 2, 2, AMARELO, PRETO)
+        texto_centrado(col * 8 + 8, 18 * 8 + 5, ABREV[k], PRETO, maximo=16)
+
+    # Ajuda nas duas últimas linhas.
+    for i, linha in enumerate(ajuda):
+        texto_centrado(128, (22 + i) * 8 + 2, linha, PRETO, maximo=LARGURA - 4)
+
 
 # ---------------------------------------------------------------------
 # Conversão para bitmap + atributos, conferindo o conflito de cores.
-
-FORCADO = {}          # (lin, col) -> (papel, tinta) dentro das teclas
-for cod, lin, col, w, h, papel, tinta in teclas:
-    for dl in range(h):
-        for dc in range(w):
-            if papel is None:       # tecla numérica
-                FORCADO[(lin + dl, col + dc)] = (BRANCO, AZUL) if dl == 0 else (VERMELHO, BRANCO)
-            else:
-                FORCADO[(lin + dl, col + dc)] = (papel, tinta)
-
-
-# Linha de status: tinta azul, escrita em tempo de execução.
-for col in range(32):
-    FORCADO[(21, col)] = (CORPO, AZUL_ESCURO)
 
 
 def atributo(papel, tinta):
@@ -307,51 +331,64 @@ def atributo(papel, tinta):
     return (brilho << 6) | (papel[0] << 3) | tinta[0]
 
 
-erros = []
-bitmap = {}           # (y, coluna) -> byte
-atributos = {}        # (lin, col) -> byte
-for lin in range(LIN0, LIN1 + 1):
-    for col in range(32):
-        cores = {}
-        for y in range(lin * 8, lin * 8 + 8):
-            for x in range(col * 8, col * 8 + 8):
-                cores[tela[y][x]] = cores.get(tela[y][x], 0) + 1
-        if (lin, col) in FORCADO:
-            papel, tinta = FORCADO[(lin, col)]
-            if not set(cores) <= {papel, tinta}:
-                erros.append(f"célula ({lin},{col}): cores {sorted(cores)} fora de {papel}/{tinta}")
-        else:
-            ordem = sorted(cores, key=lambda c: -cores[c])
-            if len(ordem) > 2:
-                erros.append(f"célula ({lin},{col}): {len(ordem)} cores {ordem}")
-            papel = ordem[0]
-            tinta = ordem[1] if len(ordem) > 1 else (PRETO if papel != PRETO else BRANCO)
-        a = atributo(papel, tinta)
-        if a is None:
-            erros.append(f"célula ({lin},{col}): brilho diferente em {papel}/{tinta}")
-            a = 0
-        atributos[(lin, col)] = a
-        for y in range(lin * 8, lin * 8 + 8):
-            b = 0
-            for x in range(col * 8, col * 8 + 8):
-                b = (b << 1) | (1 if tela[y][x] == tinta and tinta != papel else 0)
-            bitmap[(y, col)] = b
+def converter():
+    """Devolve bitmap {(y, col): byte}, cores {(lin, col): (papel, tinta)}
+    e atributos do Spectrum {(lin, col): byte}."""
+    forcado = {}          # (lin, col) -> (papel, tinta) dentro das teclas
+    for cod, lin, col, w, h, papel, tinta in teclas:
+        for dl in range(h):
+            for dc in range(w):
+                if papel is None:       # tecla numérica
+                    forcado[(lin + dl, col + dc)] = (BRANCO, AZUL) if dl == 0 else (VERMELHO, BRANCO)
+                else:
+                    forcado[(lin + dl, col + dc)] = (papel, tinta)
 
-if erros:
-    print("Conflitos de cor:", file=sys.stderr)
-    for e in erros:
-        print("  " + e, file=sys.stderr)
-    sys.exit(1)
+    # Linha de status: tinta azul, escrita em tempo de execução.
+    for col in range(32):
+        forcado[(21, col)] = (CORPO, AZUL_ESCURO)
+
+    erros = []
+    bitmap = {}
+    cores = {}
+    atributos = {}
+    for lin in range(LIN0, LIN1 + 1):
+        for col in range(32):
+            conta = {}
+            for y in range(lin * 8, lin * 8 + 8):
+                for x in range(col * 8, col * 8 + 8):
+                    conta[tela[y][x]] = conta.get(tela[y][x], 0) + 1
+            if (lin, col) in forcado:
+                papel, tinta = forcado[(lin, col)]
+                if not set(conta) <= {papel, tinta}:
+                    erros.append(f"célula ({lin},{col}): cores {sorted(conta)} fora de {papel}/{tinta}")
+            else:
+                ordem = sorted(conta, key=lambda c: -conta[c])
+                if len(ordem) > 2:
+                    erros.append(f"célula ({lin},{col}): {len(ordem)} cores {ordem}")
+                papel = ordem[0]
+                tinta = ordem[1] if len(ordem) > 1 else (PRETO if papel != PRETO else BRANCO)
+            a = atributo(papel, tinta)
+            if a is None:
+                erros.append(f"célula ({lin},{col}): brilho diferente em {papel}/{tinta}")
+                a = 0
+            atributos[(lin, col)] = a
+            cores[(lin, col)] = (papel, tinta)
+            for y in range(lin * 8, lin * 8 + 8):
+                b = 0
+                for x in range(col * 8, col * 8 + 8):
+                    b = (b << 1) | (1 if tela[y][x] == tinta and tinta != papel else 0)
+                bitmap[(y, col)] = b
+
+    if erros:
+        print("Conflitos de cor:", file=sys.stderr)
+        for e in erros:
+            print("  " + e, file=sys.stderr)
+        sys.exit(1)
+    return bitmap, cores, atributos
 
 
 def endereco_tela(y, col):
     return 0x4000 | ((y & 0xC0) << 5) | ((y & 7) << 8) | ((y & 0x38) << 2) | col
-
-
-# Bitmap na ordem da memória de vídeo (0x4800..0x57FF = linhas 8..23).
-memoria = {endereco_tela(y, col): b for (y, col), b in bitmap.items()}
-bytes_tela = bytes(memoria[a] for a in range(0x4800, 0x5800))
-bytes_atrib = bytes(atributos[(lin, col)] for lin in range(LIN0, LIN1 + 1) for col in range(32))
 
 
 def comprimir(dados):
@@ -393,35 +430,39 @@ def descomprimir(dados, n):
     return bytes(saida)
 
 
-rle_tela = comprimir(bytes_tela)
-rle_atrib = comprimir(bytes_atrib)
-assert descomprimir(rle_tela, len(bytes_tela)) == bytes_tela
-assert descomprimir(rle_atrib, len(bytes_atrib)) == bytes_atrib
+def rle(dados):
+    r = comprimir(dados)
+    assert descomprimir(r, len(dados)) == dados
+    return r
 
-# Nomes das teclas amarelas para a linha de status: 8 linhas de pixels,
-# largura em bytes mínima.
-nomes_bits = []
-for nome in NOMES:
-    w = largura_texto(nome)
-    wb = (w + 7) // 8
-    img = [[0] * (wb * 8) for _ in range(8)]
-    x = (wb * 8 - w) // 2
-    for i, c in enumerate(nome):
-        acima, corpo, abaixo = glifo(c)
-        linhas = [(0, acima[0]), (1, acima[1])] + [(2 + j, r) for j, r in enumerate(corpo)] + [(7, abaixo)]
-        for yy, row in linhas:
-            for dx, p in enumerate(row):
-                if p == '#':
-                    img[yy][x + dx] = 1
-        x += len(corpo[0]) + 1
-    dados = bytearray()
-    for yy in range(8):
-        for b in range(wb):
-            v = 0
-            for k in range(8):
-                v = (v << 1) | img[yy][b * 8 + k]
-            dados.append(v)
-    nomes_bits.append((wb, bytes(dados)))
+
+def nomes_status():
+    """Nomes das teclas amarelas para a linha de status: 8 linhas de
+    pixels, largura em bytes mínima."""
+    nomes_bits = []
+    for nome in NOMES:
+        w = largura_texto(nome)
+        wb = (w + 7) // 8
+        img = [[0] * (wb * 8) for _ in range(8)]
+        x = (wb * 8 - w) // 2
+        for i, c in enumerate(nome):
+            acima, corpo, abaixo = glifo(c)
+            linhas = [(0, acima[0]), (1, acima[1])] + [(2 + j, r) for j, r in enumerate(corpo)] + [(7, abaixo)]
+            for yy, row in linhas:
+                for dx, p in enumerate(row):
+                    if p == '#':
+                        img[yy][x + dx] = 1
+            x += len(corpo[0]) + 1
+        dados = bytearray()
+        for yy in range(8):
+            for b in range(wb):
+                v = 0
+                for k in range(8):
+                    v = (v << 1) | img[yy][b * 8 + k]
+                dados.append(v)
+        nomes_bits.append((wb, bytes(dados)))
+    return nomes_bits
+
 
 # ---------------------------------------------------------------------
 # Arquivo C
@@ -434,47 +475,102 @@ def bytes_c(dados, recuo="    "):
     return "\n".join(linhas)
 
 
-realce = {cod: (lin, col, w, h) for cod, lin, col, w, h, _, _ in teclas}
-saida = []
-saida.append("/* Gerado por tools/gerar_teclado.py; não edite à mão. */\n")
-saida.append("#include <stdint.h>\n")
-saida.append("/* Linhas 8..23 da tela (0x4800..0x57FF), comprimidas (PackBits). */")
-saida.append(f"const uint8_t tt_tela[{len(rle_tela)}] = {{\n{bytes_c(rle_tela)}\n}};\n")
-saida.append("/* Atributos das linhas 8..23 (0x5900..0x5AFF), comprimidos. */")
-saida.append(f"const uint8_t tt_atributos[{len(rle_atrib)}] = {{\n{bytes_c(rle_atrib)}\n}};\n")
-saida.append("/* Células que acendem em cada tecla: linha, coluna, largura, altura. */")
-saida.append("const uint8_t tt_realce[33][4] = {")
-for cod in range(33):
-    r = realce.get(cod, (0, 0, 0, 0))
-    saida.append(f"    {{ {r[0]:2d}, {r[1]:2d}, {r[2]}, {r[3]} }},")
-saida.append("};\n")
-saida.append("/* Nomes das teclas amarelas (8 linhas de pixels cada). */")
-offs, todos = [], bytearray()
-for wb, d in nomes_bits:
-    offs.append(len(todos))
-    todos += d
-saida.append("const uint8_t tt_nome_largura[10] = { " + ", ".join(str(wb) for wb, _ in nomes_bits) + " };")
-saida.append("const uint16_t tt_nome_inicio[10] = { " + ", ".join(str(o) for o in offs) + " };")
-saida.append(f"const uint8_t tt_nomes[{len(todos)}] = {{\n{bytes_c(todos)}\n}};")
-destino = os.path.join(RAIZ, "src", "teclado_tela_dados.c")
-with open(destino, "w", encoding="utf-8", newline="\n") as f:
-    f.write("\n".join(saida) + "\n")
+def realces():
+    return {cod: (lin, col, w, h) for cod, lin, col, w, h, _, _ in teclas}
+
+
+def gravar_c(maquina, tabelas):
+    """tabelas: lista de (comentário, nome, bytes comprimidos)."""
+    realce = realces()
+    saida = []
+    saida.append("/* Gerado por tools/gerar_teclado.py; não edite à mão. */\n")
+    saida.append("#include <stdint.h>\n")
+    for comentario, nome, dados in tabelas:
+        saida.append(comentario)
+        saida.append(f"const uint8_t {nome}[{len(dados)}] = {{\n{bytes_c(dados)}\n}};\n")
+    saida.append("/* Células que acendem em cada tecla: linha, coluna, largura, altura. */")
+    saida.append("const uint8_t tt_realce[33][4] = {")
+    for cod in range(33):
+        r = realce.get(cod, (0, 0, 0, 0))
+        saida.append(f"    {{ {r[0]:2d}, {r[1]:2d}, {r[2]}, {r[3]} }},")
+    saida.append("};\n")
+    saida.append("/* Nomes das teclas amarelas (8 linhas de pixels cada). */")
+    offs, todos = [], bytearray()
+    nomes_bits = nomes_status()
+    for wb, d in nomes_bits:
+        offs.append(len(todos))
+        todos += d
+    saida.append("const uint8_t tt_nome_largura[10] = { " + ", ".join(str(wb) for wb, _ in nomes_bits) + " };")
+    saida.append("const uint16_t tt_nome_inicio[10] = { " + ", ".join(str(o) for o in offs) + " };")
+    saida.append(f"const uint8_t tt_nomes[{len(todos)}] = {{\n{bytes_c(todos)}\n}};")
+    destino = os.path.join(RAIZ, "src", maquina, "teclado_tela_dados.c")
+    with open(destino, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(saida) + "\n")
+    tamanhos = ", ".join(f"{nome} {len(dados)}" for _, nome, dados in tabelas)
+    print(f"{tamanhos}, nomes {len(todos)} bytes -> {os.path.relpath(destino, RAIZ)}")
+
+
+def gerar_zx(bitmap, atributos):
+    # Bitmap na ordem da memória de vídeo (0x4800..0x57FF = linhas 8..23).
+    memoria = {endereco_tela(y, col): b for (y, col), b in bitmap.items()}
+    bytes_tela = bytes(memoria[a] for a in range(0x4800, 0x5800))
+    bytes_atrib = bytes(atributos[(lin, col)] for lin in range(LIN0, LIN1 + 1) for col in range(32))
+    gravar_c("zx", [
+        ("/* Linhas 8..23 da tela (0x4800..0x57FF), comprimidas (PackBits). */",
+         "tt_tela", rle(bytes_tela)),
+        ("/* Atributos das linhas 8..23 (0x5900..0x5AFF), comprimidos. */",
+         "tt_atributos", rle(bytes_atrib)),
+    ])
+
+
+def gerar_msx(bitmap, cores):
+    # Screen 2 com a tabela de nomes 0..255 em cada terço: o byte da linha
+    # y da célula (lin, col) fica em lin * 256 + col * 8 + (y & 7), nas
+    # tabelas de padrões (0x0000) e de cores (0x2000).
+    padroes = bytearray()
+    cor_bytes = bytearray()
+    for lin in range(LIN0, LIN1 + 1):
+        for col in range(32):
+            papel, tinta = cores[(lin, col)]
+            cor = (MSX[tinta] << 4) | MSX[papel]
+            for y in range(8):
+                padroes.append(bitmap[(lin * 8 + y, col)])
+                cor_bytes.append(cor)
+    gravar_c("msx", [
+        ("/* Padrões das linhas 8..23 (VRAM 0x0800..0x17FF), comprimidos (PackBits). */",
+         "tt_padroes", rle(bytes(padroes))),
+        ("/* Cores das linhas 8..23 (VRAM 0x2800..0x37FF), comprimidas. */",
+         "tt_cores", rle(bytes(cor_bytes))),
+    ])
+
 
 # ---------------------------------------------------------------------
 # Prévia em PNG (3x), com a borda e a tecla do argumento realçada.
 
-PALETA = {0: (0, 0, 0), 1: (0, 0, 0xD7), 2: (0xD7, 0, 0), 3: (0xD7, 0, 0xD7),
-          4: (0, 0xD7, 0), 5: (0, 0xD7, 0xD7), 6: (0xD7, 0xD7, 0), 7: (0xD7, 0xD7, 0xD7)}
+PALETA_ZX = {0: (0, 0, 0), 1: (0, 0, 0xD7), 2: (0xD7, 0, 0), 3: (0xD7, 0, 0xD7),
+             4: (0, 0xD7, 0), 5: (0, 0xD7, 0xD7), 6: (0xD7, 0xD7, 0), 7: (0xD7, 0xD7, 0xD7)}
+
+# TMS9918, como no openMSX.
+PALETA_MSX = [(0, 0, 0), (0, 0, 0), (33, 200, 66), (94, 220, 120), (84, 85, 237),
+              (125, 118, 252), (212, 82, 77), (66, 235, 245), (252, 85, 84),
+              (255, 121, 120), (212, 193, 84), (230, 206, 128), (33, 176, 59),
+              (201, 91, 186), (204, 204, 204), (255, 255, 255)]
 
 
-def rgb(indice, brilho):
-    r, g, b = PALETA[indice]
+def rgb_zx(cor):
+    indice, brilho = cor
+    r, g, b = PALETA_ZX[indice]
     if brilho:
         r, g, b = (0xFF if r else 0, 0xFF if g else 0, 0xFF if b else 0)
     return r, g, b
 
 
-def gravar_png(caminho, realcar=None):
+def rgb_msx(cor):
+    return PALETA_MSX[MSX[cor]]
+
+
+def gravar_png(caminho, bitmap, cores, rgb, realcar=None):
+    realce = realces()
     acesa = set()
     if realcar in realce:
         lin, col, w, h = realce[realcar]
@@ -482,7 +578,7 @@ def gravar_png(caminho, realcar=None):
     escala, borda = 3, 8
     largura = (LARGURA + 2 * borda) * escala
     altura = ((LIN1 - LIN0 + 1) * 8 + 2 * borda) * escala
-    fundo = rgb(7, 0)
+    fundo = rgb(CORPO)
     linhas = []
     for py in range(altura // escala):
         linha = []
@@ -490,11 +586,11 @@ def gravar_png(caminho, realcar=None):
             x, y = px - borda, py - borda + LIN0 * 8
             if 0 <= x < LARGURA and LIN0 * 8 <= y < (LIN1 + 1) * 8:
                 lin, col = y // 8, x // 8
-                a = atributos[(lin, col)]
+                papel, tinta = cores[(lin, col)]
                 bit = (bitmap[(y, col)] >> (7 - (x & 7))) & 1
                 if (lin, col) in acesa:
                     bit ^= 1
-                c = rgb(a & 7 if bit else (a >> 3) & 7, (a >> 6) & 1)
+                c = rgb(tinta if bit else papel)
             else:
                 c = fundo
             linha.extend(c * escala)
@@ -510,8 +606,17 @@ def gravar_png(caminho, realcar=None):
         f.write(png)
 
 
+# ---------------------------------------------------------------------
+
 os.makedirs(os.path.join(RAIZ, "build"), exist_ok=True)
 realcar = int(sys.argv[1]) if len(sys.argv) > 1 else None
-gravar_png(os.path.join(RAIZ, "build", "teclado.png"), realcar)
-print(f"tela {len(rle_tela)} bytes, atributos {len(rle_atrib)} bytes, "
-      f"nomes {len(todos)} bytes -> {os.path.relpath(destino, RAIZ)}")
+
+desenhar(AJUDA['zx'])
+bitmap, cores, atributos = converter()
+gerar_zx(bitmap, atributos)
+gravar_png(os.path.join(RAIZ, "build", "teclado_zx.png"), bitmap, cores, rgb_zx, realcar)
+
+desenhar(AJUDA['msx'])
+bitmap, cores, atributos = converter()
+gerar_msx(bitmap, cores)
+gravar_png(os.path.join(RAIZ, "build", "teclado_msx.png"), bitmap, cores, rgb_msx, realcar)

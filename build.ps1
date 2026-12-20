@@ -1,19 +1,26 @@
 <#
 .SYNOPSIS
-    Compila o Pense Bem para ZX Spectrum 48K / TK90X com o z88dk.
+    Compila o Pense Bem com o z88dk: ZX Spectrum 48K / TK90X e MSX.
 
 .DESCRIPTION
-    Gera em build\:
+    Gera em build\zx\:
       pensebem.tap  fita com carregador BASIC (emuladores, DivMMC etc.)
       pensebem.wav  áudio da fita, para carregar num TK90X/Spectrum real
+    e em build\msx\:
+      pensebem.rom  cartucho de 32 KB (MSX1 ou superior, 16 KB de RAM)
+
+.PARAMETER Maquina
+    zx, msx ou todas (padrão).
 
 .PARAMETER Z88dk
     Pasta do z88dk. Padrão: variável de ambiente Z88DK ou G:\nethackNext\z88dk.
 
 .PARAMETER SemWav
-    Não gera o .wav (compila mais rápido).
+    Não gera o .wav do ZX (compila mais rápido).
 #>
 param(
+    [ValidateSet('zx', 'msx', 'todas')]
+    [string]$Maquina = 'todas',
     [string]$Z88dk = $(if ($env:Z88DK) { $env:Z88DK } else { 'G:\nethackNext\z88dk' }),
     [switch]$SemWav
 )
@@ -28,28 +35,51 @@ if (-not (Test-Path $zcc)) {
 $env:ZCCCFG = (Join-Path $Z88dk 'lib\config') + '\'
 $env:PATH = (Join-Path $Z88dk 'bin') + ';' + $env:PATH
 
-New-Item -ItemType Directory -Force build | Out-Null
-Remove-Item build\pensebem* -ErrorAction SilentlyContinue
+# Fontes comuns (src) mais as da máquina (src\zx ou src\msx).
+function Fontes([string]$pasta) {
+    foreach ($p in 'src', "src/$pasta") {
+        Get-ChildItem $p -File | Where-Object { $_.Extension -in '.c', '.asm' } |
+            ForEach-Object { "$p/" + $_.Name }
+    }
+}
 
-$fontes = Get-ChildItem src -File | Where-Object { $_.Extension -in '.c', '.asm' } |
-    ForEach-Object { 'src/' + $_.Name }
+function Compilar([string]$pasta, [string[]]$opcoes, [string[]]$saidas) {
+    New-Item -ItemType Directory -Force "build/$pasta" | Out-Null
+    Remove-Item "build/$pasta/pensebem*" -ErrorAction SilentlyContinue
 
-$opcoes = @(
-    '+zx', '-vn',
-    '-startup=31',                  # sem stdio: o jogo desenha tudo sozinho
-    # Compilador sccz80 (newlib). O zsdcc desta versão do z88dk gerou
-    # código errado duas vezes (display.c), inclusive sem otimização;
-    # ver "Notas técnicas" no README.
-    '-clib=new', '-O2',
-    '-pragma-include:src/zpragma.inc',
-    '-m',                           # gera o .map
-    '-o', 'build/pensebem',
-    '-create-app'
-)
-if (-not $SemWav) { $opcoes += '-Cz--audio' }
+    $comuns = @(
+        '-vn',
+        '-Isrc',                        # cabeçalhos comuns
+        "-pragma-include:src/$pasta/zpragma.inc",
+        '-m',                           # gera o .map
+        '-o', "build/$pasta/pensebem",
+        '-create-app'
+    )
+    & $zcc @opcoes @comuns @(Fontes $pasta)
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-& $zcc @opcoes @fontes
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+    Get-ChildItem "build/$pasta" -File | Where-Object { $_.Name -in $saidas } |
+        ForEach-Object { '{0,-20} {1,8:N0} bytes' -f "$pasta/$($_.Name)", $_.Length }
+}
 
-Get-ChildItem build -File -Include pensebem.tap, pensebem.wav -Recurse |
-    ForEach-Object { '{0,-16} {1,8:N0} bytes' -f $_.Name, $_.Length }
+if ($Maquina -in 'zx', 'todas') {
+    $opcoes = @(
+        '+zx',
+        '-startup=31',                  # sem stdio: o jogo desenha tudo sozinho
+        # Compilador sccz80 (newlib). O zsdcc desta versão do z88dk gerou
+        # código errado duas vezes (display.c), inclusive sem otimização;
+        # ver "Notas técnicas" no README.
+        '-clib=new', '-O2'
+    )
+    if (-not $SemWav) { $opcoes += '-Cz--audio' }
+    Compilar 'zx' $opcoes 'pensebem.tap', 'pensebem.wav'
+}
+
+if ($Maquina -in 'msx', 'todas') {
+    $opcoes = @(
+        '+msx',
+        '-subtype=rom',                 # cartucho em 0x4000-0xBFFF
+        '-O2'                           # biblioteca clássica, sccz80
+    )
+    Compilar 'msx' $opcoes 'pensebem.rom'
+}
