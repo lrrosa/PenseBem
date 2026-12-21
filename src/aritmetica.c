@@ -74,8 +74,8 @@ static void montar_conta(uint8_t n)
 }
 
 /*
- * Sorteia uma conta como a ROM: o primeiro número de 1 a 99 (VAR_0B) e o
- * segundo de 1 a 9 (VAR_0A). Em Operação (rotina 080), uma conta em que
+ * Sorteia uma conta como a ROM: o primeiro número de 1 a 99 (RAND_1_99) e
+ * o segundo de 1 a 9 (RAND_1_9). Em Operação (rotina 080), uma conta em que
  * o resultado (seus dois últimos algarismos) é igual ao primeiro número
  * (x 1, ÷ 1, 25 x 5 = 125) ou em que dois sinais servem (2 ? 2, 4 ? 2 = 2)
  * vira a mesma conta com 6 e 3.

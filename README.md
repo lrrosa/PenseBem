@@ -29,8 +29,9 @@ Travis Goodspeed desencapsulou o Z8 e fez a ferramenta (maskromtool) que
 leu os bits das fotos, Felipe "Juca" Sanches transcreveu a ROM A e fez o
 disassembly comentado, Erin Pinheiro transcreveu a ROM B e lrrosa mapeou
 as rotinas chamadas por CALL. Ele está aqui como referência, porque o
-código cita as rotinas pelo endereço. As fotos do aparelho e do chip
-ficam fora do repositório.
+código cita as rotinas pelo endereço. Os nomes das variáveis e dos
+rótulos (no original, só o endereço) foram dados aqui. As fotos do
+aparelho e do chip ficam fora do repositório.
 
 ## Estado atual
 
@@ -363,7 +364,7 @@ abaixo de HIMEM.
   simulador apaga o display antes e depois de mostrar o `_` errado e
   ignora o teclado por ~2,3 s, então a terceira resposta, se vinha
   rápido, se perdia sem som. A ROM pisca os quatro `_` enquanto espera
-  (máscara F0h em VAR_11) e só pausa PAUSE_20 antes da música. As pausas
+  (máscara F0h em BLINK_MASK) e só pausa PAUSE_20 antes da música. As pausas
   PAUSE_20 e PAUSE_60 viram 0,5 s e 1,5 s: são laços de 32 e 96 × 255
   DJNZ, mas a interrupção do display ocupa ~88% do Z8 (uma pausa de 255
   DJNZ por dígito, com o timer rearmado 256 µs depois). A mesma conta dá
