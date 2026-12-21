@@ -96,7 +96,7 @@ static void diagnostico_iniciar(void)
         linha[DISPLAY_DIGITOS] = 0;
         display_texto(linha, 7);
         display_especial(simbolos_diag[i]);
-        tocar_nota(notas_diag[i]);
+        tocar_nota_acesa(notas_diag[i]);
         esperar(1);
     }
 
@@ -110,7 +110,7 @@ static void diagnostico_tecla(uint8_t t)
     display_limpar();
     display_especial('#');
     display_numero(t, 7);
-    tocar_nota('c');
+    tocar_nota_acesa('c');
 }
 
 const Atividade ativ_diagnostico = {

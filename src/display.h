@@ -88,4 +88,8 @@ void display_atualizar(void);
  * atrás do acrílico. O conteúdo é mantido. */
 void display_ligar(uint8_t ligado);
 
+/* Apaga (1) ou reacende (0) o display sem perder o conteúdo, que pode
+ * mudar no escuro. É do núcleo: tocar() apaga, a espera seguinte acende. */
+void display_escurecer(uint8_t sim);
+
 #endif

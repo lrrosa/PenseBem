@@ -4,8 +4,7 @@
  * Como na ROM (rotina 384), só o '-' piscando no dígito 7 pede o código
  * (o 'L' no dígito 1 é do simulador; a ROM nem tem essa letra). O código
  * tem 3 algarismos, os três obrigatórios, BBS: BB = livro (01..99),
- * S = seção (1..6). Ele fica no display durante a música de certo ou de
- * erro.
+ * S = seção (1..6).
  * As seções 1..5 são as perguntas 1-30, 31-60, ..., 121-150; a seção 6
  * é a revisão, com uma pergunta sorteada de cada página de 5 (como o
  * aparelho real faz; ver testes/pensebem_respostas.py). Para cada
@@ -90,7 +89,6 @@ static void escolher_livro(void)
         codigo = pedir_numero(7, 3, 1);
         livro = codigo / 10;
         secao = codigo % 10;
-        /* Sem apagar o display: a música toca com o código à vista. */
         if (algarismos_digitados == 3 && livro >= 1 &&
             secao >= 1 && secao <= 6)
             break;

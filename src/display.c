@@ -35,6 +35,7 @@ static uint16_t desenhado[DISPLAY_DIGITOS + 1];  /* o que está na tela */
 static uint16_t pisca;                           /* bits PISCA_* */
 static uint8_t apagado;                          /* fase "apagada" do piscar */
 static uint8_t ligado = 1;
+static uint8_t escuro;                           /* apagado durante uma nota */
 
 /* Usados por display_asm.asm. */
 uint8_t celula[CEL_ALT * CEL_BYTES];             /* a célula montada */
@@ -63,6 +64,8 @@ static uint16_t visivel(uint8_t pos)
 {
     uint16_t v = conteudo[pos];
 
+    if (escuro)
+        return 0;
     if (apagado) {
         if (pisca & (1 << (pos - 1)))
             v &= ~SEG_DIGITO;
@@ -226,6 +229,14 @@ void display_ligar(uint8_t sim)
         return;
     ligado = sim;
     memset(desenhado, 0xFF, sizeof(desenhado));   /* força o redesenho */
+    refrescar_tudo();
+}
+
+void display_escurecer(uint8_t sim)
+{
+    if (sim == escuro)
+        return;
+    escuro = sim;
     refrescar_tudo();
 }
 

@@ -52,7 +52,7 @@ static uint8_t pedir_palpite(void)
             unidade = TECLA_DIGITO(t);
             display_caractere(3, dezena ? '0' + dezena : ' ');
             display_caractere(4, '0' + unidade);
-            tocar_nota('c');
+            tocar_nota_acesa('c');
         } else {
             tocar_nota('h');
         }

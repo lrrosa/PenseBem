@@ -80,6 +80,7 @@ uint8_t ler_tecla(void)
 {
     uint8_t t;
 
+    display_escurecer(0);
     intrinsic_halt();
     nucleo_servico();
     t = tecla_nova;
@@ -98,7 +99,10 @@ uint8_t esperar_tecla(void)
 
 void esperar(uint8_t decimos)
 {
-    uint8_t inicio = relogio_ticks;
+    uint8_t inicio;
+
+    display_escurecer(0);
+    inicio = relogio_ticks;
     while ((uint8_t)(relogio_ticks - inicio) < decimos) {
         intrinsic_halt();
         nucleo_servico();
@@ -106,11 +110,17 @@ void esperar(uint8_t decimos)
     tecla_nova = TECLA_NENHUMA;
 }
 
-void tocar_nota(char nota)
+void tocar_nota_acesa(char nota)
 {
     som_nota(nota);
     nucleo_servico();
     tecla_nova = TECLA_NENHUMA;
+}
+
+void tocar_nota(char nota)
+{
+    display_escurecer(1);
+    tocar_nota_acesa(nota);
 }
 
 void tocar(const char *musica)

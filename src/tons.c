@@ -11,12 +11,13 @@
 #include "som.h"
 #include "teclado.h"
 
-/* Mostra o algarismo no dígito 7 e toca a nota dele. */
+/* Toca a nota do algarismo, com o display apagado, e só então o mostra
+ * no dígito 7 (rotina 613 da ROM). */
 static void tocar_digito(uint8_t d)
 {
+    tocar_nota(nota_do_digito[d]);
     display_limpar();
     display_caractere(7, '0' + d);
-    tocar_nota(nota_do_digito[d]);
 }
 
 /* ---------------------------------------------------------------- */
@@ -24,7 +25,8 @@ static void tocar_digito(uint8_t d)
  * Siga-me (rotina 1DA da ROM): o aparelho toca uma sequência que cresce
  * uma nota por vez e o jogador repete. Cada tecla numérica toca na hora;
  * a errada toca, e depois vem a música de erro e a sequência de novo
- * desde o começo, sem limite de tentativas. Quem repete 15 notas ganha:
+ * desde o começo, sem limite de tentativas. O display apaga durante cada
+ * nota, e o algarismo acende depois dela. Quem repete 15 notas ganha:
  * música de vencedor e volta à escolha de atividade. As notas são
  * sorteadas entre as teclas 1-9; as outras teclas dão o bipe agudo.
  */
@@ -88,7 +90,7 @@ const Atividade ativ_siga_me = { siga_me_iniciar, 0, 0 };
 /* ---------------------------------------------------------------- */
 /*
  * Memória tons (rotina 232 da ROM): grava as notas tocadas (até 31; as
- * outras só tocam) e ENTER toca a gravação, sem mudar o display. Depois
+ * outras só tocam) e ENTER toca a gravação, com o display apagado. Depois
  * de tocar, a próxima nota começa uma gravação nova; ENTER de novo
  * repete a mesma. As outras teclas dão o bipe agudo.
  */

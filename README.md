@@ -15,7 +15,7 @@ lido bit a bit das fotos do chip desencapsulado (ver "Licença").
 |:---:|:---:|
 | ![Adição no ZX Spectrum](imagens/tela-zx.png) | ![Adição no MSX](imagens/tela-msx.png) |
 
-**[Jogue no navegador](https://tkzx.giancav.com.br/?url=https://github.com/lrrosa/PenseBem/releases/download/v1.1.1/pensebem.tap&machine=tk90x&hz=60&ay=0&beta=0&ulaplus=0&bg=0&speed=100&keys=off,ArrowUp:7,ArrowDown:6,ArrowLeft:5,ArrowRight:8,AltLeft:0&touch=auto,W,S,A,D,0,SPACE,0,1&tapeauto=1)**:
+**[Jogue no navegador](https://tkzx.giancav.com.br/?url=https://github.com/lrrosa/PenseBem/releases/download/v1.1.2/pensebem.tap&machine=tk90x&hz=60&ay=0&beta=0&ulaplus=0&bg=0&speed=100&keys=off,ArrowUp:7,ArrowDown:6,ArrowLeft:5,ArrowRight:8,AltLeft:0&touch=auto,W,S,A,D,0,SPACE,0,1&tapeauto=1)**:
 a versão de Spectrum num TK90X emulado (ver "Rodar").
 
 ## Licença
@@ -79,8 +79,7 @@ abaixo usa as teclas do Spectrum.
 - **Adição, Subtração, Multiplicação, Divisão, Aritmética** (Q, W, E, R,
   T nas boas-vindas): 10 contas `aa ± b =` sorteadas como na ROM (ver
   "Notas técnicas"), com a resposta digitada nos dígitos 5–7 e ENTER
-  (ENTER sem nada vale 0); a Aritmética sorteia os quatro sinais. As
-  músicas de acerto e erro tocam com a resposta no display. Três
+  (ENTER sem nada vale 0); a Aritmética sorteia os quatro sinais. Três
   tentativas por conta; depois a conta certa fica parada (acerto) ou
   pisca (três erros). Pontos: 100, menos 4 por tentativa errada ou 10 se
   errou as três.
@@ -100,12 +99,13 @@ abaixo usa as teclas do Spectrum.
   ficam piscando até a próxima tecla; o aparelho volta à escolha de
   atividade, como nas boas-vindas mas sem a música.
 - **Siga-me** (U): o aparelho toca uma sequência de notas (teclas 1–9) que
-  cresce uma por rodada, mostrando cada algarismo; o jogador repete, e
+  cresce uma por rodada, mostrando cada algarismo depois da nota (o
+  display apaga enquanto ela toca, como no aparelho); o jogador repete, e
   cada tecla toca na hora. Uma nota errada toca, e depois vêm a música de
   erro e a sequência de novo. Com 15 notas certas, toca a música de
   vencedor e volta à escolha de atividade com o `*`.
 - **Memória tons** (I): as teclas 0–9 tocam e gravam até 31 notas (0 é a
-  pausa); ENTER toca a gravação, sem mudar o display. Depois de tocar, a
+  pausa); ENTER toca a gravação, com o display apagado. Depois de tocar, a
   próxima nota começa outra gravação, e ENTER de novo repete a mesma.
 - **DESL** (CAPS + SPACE) apaga o display em qualquer atividade.
 - **Teclado na tela**: o aparelho inteiro, com o desenho do simulador
@@ -138,9 +138,9 @@ variável de ambiente `Z88DK`) e `-SemWav`.
 ## Rodar
 
 - **No navegador**: o
-  [TKZX online](https://tkzx.giancav.com.br/?url=https://github.com/lrrosa/PenseBem/releases/download/v1.1.1/pensebem.tap&machine=tk90x&hz=60&ay=0&beta=0&ulaplus=0&bg=0&speed=100&keys=off,ArrowUp:7,ArrowDown:6,ArrowLeft:5,ArrowRight:8,AltLeft:0&touch=auto,W,S,A,D,0,SPACE,0,1&tapeauto=1)
+  [TKZX online](https://tkzx.giancav.com.br/?url=https://github.com/lrrosa/PenseBem/releases/download/v1.1.2/pensebem.tap&machine=tk90x&hz=60&ay=0&beta=0&ulaplus=0&bg=0&speed=100&keys=off,ArrowUp:7,ArrowDown:6,ArrowLeft:5,ArrowRight:8,AltLeft:0&touch=auto,W,S,A,D,0,SPACE,0,1&tapeauto=1)
   abre um TK90X a 60 Hz e carrega sozinho o `pensebem.tap` da release
-  v1.1.1, sem instalar nada.
+  v1.1.2, sem instalar nada.
 - **Emulador de Spectrum**: abra `build\zx\pensebem.tap` como máquina
   *ZX Spectrum 48k* ou *Microdigital TK90X* (o ZEsarUX tem as duas).
 - **TK90X real**: digite `LOAD ""` e toque `build\zx\pensebem.wav` no
@@ -364,8 +364,15 @@ abaixo de HIMEM.
 - **Código do Livro**: segue a ROM (rotina 384). Ela apaga o display e
   escreve só o `-` em DISP_7, que pisca até a primeira tecla. O `L` no
   dígito 1 é do simulador: a tabela de caracteres da ROM nem tem essa
-  letra. Depois do ENTER o código fica no display enquanto toca a música
-  de certo ou de erro.
+  letra.
+- **Display apagado durante as notas**: os dígitos são acesos um a um pela
+  interrupção do timer, e a rotina que toca as notas (61F) desliga as
+  interrupções. Por isso o display do aparelho apaga em cada nota (~0,25 s),
+  em cada música (~0,7 s as de três notas) e no bipe de tecla recusada. No
+  Siga-me e na Memória tons o algarismo só vai para o display depois da
+  nota (rotina 613). O clique dos algarismos das respostas sai pela própria
+  interrupção, e ali o display continua aceso. O simulador nunca apaga. O
+  diagnóstico, que é do simulador, também fica aceso.
 - **Respostas do Livro**: seguem a ROM (rotina 0E0, de 1A4 a 1D4). O
   simulador apaga o display antes e depois de mostrar o `_` errado e
   ignora o teclado por ~2,3 s, então a terceira resposta, se vinha

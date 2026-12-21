@@ -64,9 +64,19 @@ void esperar(uint8_t decimos);
 uint8_t ler_tecla(void);
 uint8_t esperar_tecla(void);
 
-/* Toca uma música (notas de som.h) ou uma só nota. */
+/*
+ * Toca uma música (notas de som.h) ou uma só nota, com o display
+ * apagado: na ROM (rotina 61F) a nota toca com as interrupções
+ * desligadas, e é a interrupção que acende os dígitos. O display volta
+ * na próxima espera (esperar(), ler_tecla() ou esperar_tecla()), então o
+ * que se escreve nele depois da nota já aparece pronto.
+ */
 void tocar(const char *musica);
 void tocar_nota(char nota);
+
+/* Uma nota sem apagar o display: o clique dos algarismos das respostas
+ * (na ROM ele sai pela própria interrupção) e o diagnóstico. */
+void tocar_nota_acesa(char nota);
 
 /* Atende o piscar e as teclas globais; chamado por esperar() e tocar(). */
 void nucleo_servico(void);

@@ -45,7 +45,7 @@ uint16_t pedir_numero(uint8_t pos, uint8_t digitos, uint8_t zeros)
                     entrada[i] = ' ';
             }
             display_texto(entrada, pos);
-            tocar_nota('c');
+            tocar_nota_acesa('c');
         } else {
             tocar_nota('h');
         }
@@ -92,10 +92,6 @@ void placar_final(uint8_t pontos, uint8_t perfeito, uint8_t revelar)
     const char *musica;
 
     display_limpar();
-    if (revelar != NADA_A_REVELAR) {
-        display_caractere(3, '0' + revelar / 10);
-        display_caractere(4, '0' + revelar % 10);
-    }
     if (perfeito || pontos >= 75)
         musica = MUSICA_VENCEDOR;
     else if (pontos >= 50)
@@ -105,6 +101,10 @@ void placar_final(uint8_t pontos, uint8_t perfeito, uint8_t revelar)
     else
         musica = MUSICA_NIVEL_0;
     tocar(musica);
+    if (revelar != NADA_A_REVELAR) {
+        display_caractere(3, '0' + revelar / 10);
+        display_caractere(4, '0' + revelar % 10);
+    }
     display_numero(perfeito ? 100 : pontos, 7);
     /* Volta ao laço de escolha (047 na ROM) com tudo piscando (R1 = FF). */
     display_piscar(PISCA_TUDO);
