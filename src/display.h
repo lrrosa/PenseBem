@@ -58,7 +58,7 @@ void display_iniciar(void);
 void display_limpar_faixa(uint8_t ini, uint8_t fim);
 #define display_limpar() display_limpar_faixa(1, DISPLAY_DIGITOS)
 
-/* Mostra um caractere ('0'-'9', ' ', '-', '_', '*', 'E', 'L') no
+/* Mostra um caractere ('0'-'9', ' ', '-', '_', '*', 'E') no
  * dígito 'pos' (1..7), sem mexer nos sinais especiais. */
 void display_caractere(uint8_t pos, char c);
 

@@ -15,7 +15,7 @@ lido bit a bit das fotos do chip desencapsulado (ver "Licença").
 |:---:|:---:|
 | ![Adição no ZX Spectrum](imagens/tela-zx.png) | ![Adição no MSX](imagens/tela-msx.png) |
 
-**[Jogue no navegador](https://tkzx.giancav.com.br/?url=https://github.com/lrrosa/PenseBem/releases/download/v1.1/pensebem.tap&machine=tk90x&hz=60&ay=0&beta=0&ulaplus=0&bg=0&speed=100&keys=off,ArrowUp:7,ArrowDown:6,ArrowLeft:5,ArrowRight:8,AltLeft:0&touch=auto,W,S,A,D,0,SPACE,0,1&tapeauto=1)**:
+**[Jogue no navegador](https://tkzx.giancav.com.br/?url=https://github.com/lrrosa/PenseBem/releases/download/v1.1.1/pensebem.tap&machine=tk90x&hz=60&ay=0&beta=0&ulaplus=0&bg=0&speed=100&keys=off,ArrowUp:7,ArrowDown:6,ArrowLeft:5,ArrowRight:8,AltLeft:0&touch=auto,W,S,A,D,0,SPACE,0,1&tapeauto=1)**:
 a versão de Spectrum num TK90X emulado (ver "Rodar").
 
 ## Licença
@@ -63,11 +63,12 @@ abaixo usa as teclas do Spectrum.
 - **Diagnóstico**: segure LIGA por 2 segundos. Acende todos os segmentos,
   varre os dígitos 1–9 com os símbolos e as notas e depois mostra o código
   de cada tecla apertada (tabela abaixo).
-- **Livro** (L nas boas-vindas): `L` e o `-` piscando pedem o código BBS
-  (livro 01–99, seção 1–6, os três algarismos) e ENTER confirma; código
-  inválido toca a música de erro e pede de novo. Cada pergunta mostra o número nos
-  dígitos 1–3 e um `_` para cada resposta A–D nos dígitos 4–7, piscando
-  enquanto o aparelho espera a resposta. A tecla deixa aceso só o `_`
+- **Livro** (L nas boas-vindas): só o `-` piscando no último dígito, como
+  no aparelho, pede o código BBS (livro 01–99, seção 1–6, os três
+  algarismos) e ENTER confirma; código inválido toca a música de erro e
+  pede de novo. Cada pergunta mostra o número nos dígitos 1–3 e um `_`
+  para cada resposta A–D nos dígitos 4–7, piscando enquanto o aparelho
+  espera a resposta. A tecla deixa aceso só o `_`
   escolhido e, depois de uma pausa, toca a música de acerto ou de erro;
   no erro voltam os quatro `_`. Três tentativas por pergunta; na
   terceira, depois da música de falha, o `_` certo aparece com tudo
@@ -137,9 +138,9 @@ variável de ambiente `Z88DK`) e `-SemWav`.
 ## Rodar
 
 - **No navegador**: o
-  [TKZX online](https://tkzx.giancav.com.br/?url=https://github.com/lrrosa/PenseBem/releases/download/v1.1/pensebem.tap&machine=tk90x&hz=60&ay=0&beta=0&ulaplus=0&bg=0&speed=100&keys=off,ArrowUp:7,ArrowDown:6,ArrowLeft:5,ArrowRight:8,AltLeft:0&touch=auto,W,S,A,D,0,SPACE,0,1&tapeauto=1)
+  [TKZX online](https://tkzx.giancav.com.br/?url=https://github.com/lrrosa/PenseBem/releases/download/v1.1.1/pensebem.tap&machine=tk90x&hz=60&ay=0&beta=0&ulaplus=0&bg=0&speed=100&keys=off,ArrowUp:7,ArrowDown:6,ArrowLeft:5,ArrowRight:8,AltLeft:0&touch=auto,W,S,A,D,0,SPACE,0,1&tapeauto=1)
   abre um TK90X a 60 Hz e carrega sozinho o `pensebem.tap` da release
-  v1.1, sem instalar nada.
+  v1.1.1, sem instalar nada.
 - **Emulador de Spectrum**: abra `build\zx\pensebem.tap` como máquina
   *ZX Spectrum 48k* ou *Microdigital TK90X* (o ZEsarUX tem as duas).
 - **TK90X real**: digite `LOAD ""` e toque `build\zx\pensebem.wav` no
@@ -360,6 +361,11 @@ abaixo de HIMEM.
   DJNZ antes de cada nota. Na escolha de atividade a ROM toca a música 1
   (`CgC`, a mesma do simulador) e só aceita as teclas de atividade; as
   teclas que uma atividade não aceita dão sempre o bipe agudo.
+- **Código do Livro**: segue a ROM (rotina 384). Ela apaga o display e
+  escreve só o `-` em DISP_7, que pisca até a primeira tecla. O `L` no
+  dígito 1 é do simulador: a tabela de caracteres da ROM nem tem essa
+  letra. Depois do ENTER o código fica no display enquanto toca a música
+  de certo ou de erro.
 - **Respostas do Livro**: seguem a ROM (rotina 0E0, de 1A4 a 1D4). O
   simulador apaga o display antes e depois de mostrar o `_` errado e
   ignora o teclado por ~2,3 s, então a terceira resposta, se vinha
@@ -368,7 +374,9 @@ abaixo de HIMEM.
   PAUSE_20 e PAUSE_60 viram 0,5 s e 1,5 s: são laços de 32 e 96 × 255
   DJNZ, mas a interrupção do display ocupa ~88% do Z8 (uma pausa de 255
   DJNZ por dígito, com o timer rearmado 256 µs depois). A mesma conta dá
-  o piscar de ~300 ms apagado e ~700 ms aceso do simulador.
+  o piscar de ~300 ms apagado e ~700 ms aceso do simulador. O piscar
+  recomeça sempre aceso quando o aparelho passa a esperar uma tecla e no
+  fim das músicas (rotina 688); o simulador segue um relógio fixo.
 - **Número do meio e Adivinhe o número**: seguem a ROM (rotinas 27C e
   2BA). No Número do meio a ROM tira os três números de uma base e de um
   passo, então o do meio é sempre exato (o simulador arredonda a média);

@@ -144,7 +144,6 @@ void display_caractere(uint8_t pos, char c)
         case '*': segs = SEG_G; break;
         case '_': segs = SEG_D; break;
         case 'E': segs = SEG_A | SEG_D | SEG_E | SEG_F | SEG_G; break;
-        case 'L': segs = SEG_D | SEG_E | SEG_F; break;
         default:  segs = 0; break;
     }
     mudar(pos, ~SEG_DIGITO, segs);
@@ -207,6 +206,9 @@ void display_especial2(char c)
 void display_piscar(uint16_t quais)
 {
     pisca |= quais;
+    /* Recomeça na fase acesa, como a ROM ao esperar uma tecla e no fim
+     * das músicas (rotina 688). */
+    relogio_zerar();
     display_atualizar();
 }
 
@@ -229,8 +231,9 @@ void display_ligar(uint8_t sim)
 
 void display_atualizar(void)
 {
-    /* Como no simulador: a cada segundo, 300 ms apagado e 700 ms aceso. */
-    uint8_t fase = pisca && relogio_decimo < 3;
+    /* A cada segundo, 700 ms aceso e depois 300 ms apagado: na ROM são
+     * 40 varreduras do display acesas e 16 apagadas. */
+    uint8_t fase = pisca && relogio_decimo >= 7;
     if (fase != apagado) {
         apagado = fase;
         refrescar_tudo();

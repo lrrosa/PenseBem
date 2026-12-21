@@ -22,7 +22,8 @@ extern uint16_t relogio_medida;            /* laços de 25 T-states por quadro *
 /* Instala a IM2, liga as interrupções e detecta 50/60 Hz. */
 void relogio_iniciar(void);
 
-/* Recomeça o ciclo de 1 s do piscar (ao trocar de atividade). */
+/* Recomeça o ciclo de 1 s do piscar (ao trocar de atividade e ao começar
+ * a piscar). */
 void relogio_zerar(void);
 
 #endif
