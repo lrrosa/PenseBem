@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-    Compila o Pense Bem com o z88dk: ZX Spectrum 48K / TK90X e MSX.
+    Compila o Pense Bem com o z88dk: ZX Spectrum 48K / TK90X, MSX e Master
+    System.
 
 .DESCRIPTION
     Gera em build\zx\:
@@ -8,9 +9,11 @@
       pensebem.wav  áudio da fita, para carregar num TK90X/Spectrum real
     e em build\msx\:
       pensebem.rom  cartucho de 32 KB (MSX1 ou superior, 16 KB de RAM)
+    e em build\sms\:
+      pensebem.sms  cartucho de 32 KB para Master System
 
 .PARAMETER Maquina
-    zx, msx ou todas (padrão).
+    zx, msx, sms ou todas (padrão).
 
 .PARAMETER Z88dk
     Pasta do z88dk. Padrão: variável de ambiente Z88DK ou G:\nethackNext\z88dk.
@@ -19,7 +22,7 @@
     Não gera o .wav do ZX (compila mais rápido).
 #>
 param(
-    [ValidateSet('zx', 'msx', 'todas')]
+    [ValidateSet('zx', 'msx', 'sms', 'todas')]
     [string]$Maquina = 'todas',
     [string]$Z88dk = $(if ($env:Z88DK) { $env:Z88DK } else { 'G:\nethackNext\z88dk' }),
     [switch]$SemWav
@@ -35,7 +38,7 @@ if (-not (Test-Path $zcc)) {
 $env:ZCCCFG = (Join-Path $Z88dk 'lib\config') + '\'
 $env:PATH = (Join-Path $Z88dk 'bin') + ';' + $env:PATH
 
-# Fontes comuns (src) mais as da máquina (src\zx ou src\msx).
+# Fontes comuns (src) mais as da máquina (src\zx, src\msx ou src\sms).
 function Fontes([string]$pasta) {
     foreach ($p in 'src', "src/$pasta") {
         Get-ChildItem $p -File | Where-Object { $_.Extension -in '.c', '.asm' } |
@@ -82,4 +85,12 @@ if ($Maquina -in 'msx', 'todas') {
         '-O2'                           # biblioteca clássica, sccz80
     )
     Compilar 'msx' $opcoes 'pensebem.rom'
+}
+
+if ($Maquina -in 'sms', 'todas') {
+    $opcoes = @(
+        '+sms',
+        '-O2'                           # biblioteca clássica, sccz80
+    )
+    Compilar 'sms' $opcoes 'pensebem.sms'
 }

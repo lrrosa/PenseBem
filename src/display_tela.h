@@ -4,8 +4,8 @@
 #include <stdint.h>
 
 /*
- * Parte do display que depende da máquina (display_tela.c em src/zx e
- * src/msx). O display.c monta cada dígito numa célula de 24x32 pixels
+ * Parte do display que depende da máquina (display_tela.c em src/zx,
+ * src/msx e src/sms). O display.c monta cada dígito numa célula de 24x32 pixels
  * (celula[], 3 bytes por linha de pixels) e pede à máquina para
  * copiá-la para a tela.
  */

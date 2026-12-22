@@ -11,7 +11,7 @@
  *
  * A altura e a duração vêm dos parâmetros da ROM original (afinação
  * "desafinada" do aparelho real). Cada máquina implementa som_nota()
- * (som.c em src/zx e src/msx); a nota toca inteira antes de voltar.
+ * (som.c em src/zx, src/msx e src/sms); a nota toca inteira antes de voltar.
  */
 void som_nota(char nota);
 

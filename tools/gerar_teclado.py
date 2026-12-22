@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """
-Gera o desenho do teclado do Pense Bem para a tela do Spectrum e do MSX.
+Gera o desenho do teclado do Pense Bem para a tela do Spectrum, do MSX e
+do Master System.
 
 O desenho é feito aqui, em pixels coloridos, e depois convertido para o
 formato da tela (bitmap + atributos), conferindo que cada bloco de 8x8
 tem no máximo duas cores (tinta e papel). O MSX (Screen 2 do TMS9918)
 aceita duas cores por linha de 8 pixels, então a mesma conversão serve;
-só a ajuda das duas últimas linhas e a paleta mudam. Saídas:
+só a ajuda das duas últimas linhas e a paleta mudam. No Master System
+(modo 4) cada célula aponta para um ladrilho de 8x8, então as repetidas
+são guardadas uma vez só. Saídas:
 
   src/zx/teclado_tela_dados.c   bitmap e atributos das linhas 8..23 da
                                 tela (comprimidos), retângulos de realce
@@ -14,8 +17,11 @@ só a ajuda das duas últimas linhas e a paleta mudam. Saídas:
                                 amarelas para a linha de status
   src/msx/teclado_tela_dados.c  o mesmo, com padrões e cores na ordem
                                 da VRAM do Screen 2
+  src/sms/teclado_tela_dados.c  ladrilhos diferentes, o mapa deles na tela
+                                e os cantos do cursor em cada tecla
   build/teclado_zx.png          prévias (com uma tecla realçada)
   build/teclado_msx.png
+  build/teclado_sms.png
 
 Uso:  python tools/gerar_teclado.py [código da tecla realçada na prévia]
 
@@ -57,6 +63,33 @@ MSX = {
     CORPO: 14,         # cinza
     AZUL_ESCURO: 4,
 }
+
+# Cor do Master System (--BBGGRR, 2 bits por componente).
+SMS = {
+    PRETO: 0x00,
+    AZUL: 0x30,
+    VERMELHO: 0x03,
+    VERDE: 0x08,
+    AMARELO: 0x0F,
+    BRANCO: 0x3F,
+    CORPO: 0x2A,
+    AZUL_ESCURO: 0x20,
+}
+
+# Índices da paleta do Master System para o papel e a tinta das teclas.
+# Cada par de cores tem os seus: na paleta 2 do modo 4 os dois aparecem
+# trocados, e a tecla acende só mudando o bit de paleta das células dela.
+# Têm de bater com as paletas de src/sms/vdp.c.
+SMS_PARES = [
+    ((VERMELHO, 3), (BRANCO, 4)),
+    ((AMARELO, 5), (BRANCO, 6)),
+    ((AZUL, 7), (BRANCO, 8)),
+    ((VERDE, 9), (BRANCO, 10)),
+    ((AMARELO, 11), (PRETO, 12)),
+]
+# Fora das teclas (o que não acende).
+SMS_FUNDO = {PRETO: 0, CORPO: 2, VERMELHO: 3, AMARELO: 5, AZUL: 7,
+             AZUL_ESCURO: 7, BRANCO: 8, VERDE: 9}
 
 LARGURA, ALTURA = 256, 192
 LIN0 = 8              # primeira linha de células gerada
@@ -211,6 +244,10 @@ AJUDA = {
     'msx': [
         "0-9 A-D: IGUAIS   RETURN: ENTER   L: LIVRO   Q-P: ATIVIDADES",
         "F1-F4: + - * %   F5: SOBRE   SPACE: LIGA   STOP: DESL.",
+    ],
+    'sms': [
+        "DIRECIONAL: ESCOLHE A TECLA   BOTÃO 1: APERTA",
+        "BOTÃO 2: ENTER   PAUSE: SOBRE",
     ],
 }
 
@@ -439,9 +476,10 @@ def rle(dados):
     return r
 
 
-def nomes_status():
+def nomes_status(por_coluna=False):
     """Nomes das teclas amarelas para a linha de status: 8 linhas de
-    pixels, largura em bytes mínima."""
+    pixels, largura em bytes mínima. Com por_coluna, os 8 bytes de cada
+    coluna vêm seguidos (um ladrilho por vez)."""
     nomes_bits = []
     for nome in NOMES:
         w = largura_texto(nome)
@@ -456,13 +494,15 @@ def nomes_status():
                     if p == '#':
                         img[yy][x + dx] = 1
             x += len(corpo[0]) + 1
+        ordem = [(yy, b) for yy in range(8) for b in range(wb)]
+        if por_coluna:
+            ordem.sort(key=lambda p: (p[1], p[0]))
         dados = bytearray()
-        for yy in range(8):
-            for b in range(wb):
-                v = 0
-                for k in range(8):
-                    v = (v << 1) | img[yy][b * 8 + k]
-                dados.append(v)
+        for yy, b in ordem:
+            v = 0
+            for k in range(8):
+                v = (v << 1) | img[yy][b * 8 + k]
+            dados.append(v)
         nomes_bits.append((wb, bytes(dados)))
     return nomes_bits
 
@@ -482,12 +522,14 @@ def realces():
     return {cod: (lin, col, w, h) for cod, lin, col, w, h, _, _ in teclas}
 
 
-def gravar_c(maquina, tabelas):
-    """tabelas: lista de (comentário, nome, bytes comprimidos)."""
+def gravar_c(maquina, tabelas, nomes_por_coluna=False, constantes=()):
+    """tabelas: lista de (comentário, nome, bytes prontos)."""
     realce = realces()
     saida = []
     saida.append("/* Gerado por tools/gerar_teclado.py; não edite à mão. */\n")
     saida.append("#include <stdint.h>\n")
+    for nome, valor in constantes:
+        saida.append(f"const uint8_t {nome} = {valor};\n")
     for comentario, nome, dados in tabelas:
         saida.append(comentario)
         saida.append(f"const uint8_t {nome}[{len(dados)}] = {{\n{bytes_c(dados)}\n}};\n")
@@ -497,9 +539,12 @@ def gravar_c(maquina, tabelas):
         r = realce.get(cod, (0, 0, 0, 0))
         saida.append(f"    {{ {r[0]:2d}, {r[1]:2d}, {r[2]}, {r[3]} }},")
     saida.append("};\n")
-    saida.append("/* Nomes das teclas amarelas (8 linhas de pixels cada). */")
+    if nomes_por_coluna:
+        saida.append("/* Nomes das teclas amarelas (8 bytes de cada coluna, em seguida). */")
+    else:
+        saida.append("/* Nomes das teclas amarelas (8 linhas de pixels cada). */")
     offs, todos = [], bytearray()
-    nomes_bits = nomes_status()
+    nomes_bits = nomes_status(nomes_por_coluna)
     for wb, d in nomes_bits:
         offs.append(len(todos))
         todos += d
@@ -547,6 +592,78 @@ def gerar_msx(bitmap, cores):
     ])
 
 
+def indices_sms(papel, tinta, acende):
+    if acende:
+        for (c1, i1), (c2, i2) in SMS_PARES:
+            if (papel, tinta) == (c1, c2):
+                return i1, i2
+            if (papel, tinta) == (c2, c1):
+                return i2, i1
+        raise ValueError(f"par sem paleta: {papel}/{tinta}")
+    return SMS_FUNDO[papel], SMS_FUNDO[tinta]
+
+
+def cantos_cursor():
+    """Cantos do cursor em volta de cada tecla: topo e base (já com o -1
+    dos sprites do modo 4) e o x dos quatro cantos. O cursor fica 4 pixels
+    para fora; em A, B, C e D ele acompanha a inclinação da tecla."""
+    fora, canto = 4, 8
+    cantos = {}
+    for cod, (lin, col, w, h) in realces().items():
+        x0 = x1 = col * 8                     # esquerda em cima e embaixo
+        largura = w * 8
+        if cod <= 4:
+            x0, x1, largura = col * 8 - 1, col * 8 - 8, 25
+        cantos[cod] = [lin * 8 - fora - 1, (lin + h) * 8 + fora - canto - 1,
+                       x0 - fora, x0 + largura + fora - canto,
+                       x1 - fora, x1 + largura + fora - canto]
+    return cantos
+
+
+def gerar_sms(bitmap, cores):
+    # Um ladrilho é uma máscara de 8 bytes (1 = tinta) e um byte com os
+    # índices de cor (tinta << 4 | papel). O 0 é o corpo do aparelho e o 1 é
+    # o preto do painel: display_tela.c conta com isso.
+    def pixels(mascara, papel, tinta):
+        return tuple(tinta if (b >> (7 - x)) & 1 else papel for b in mascara for x in range(8))
+
+    acende = {(lin + dl, col + dc) for lin, col, w, h in realces().values()
+              for dl in range(h) for dc in range(w)}
+    numero, mascaras, cor_bytes = {}, bytearray(), bytearray()
+
+    def ladrilho(mascara, papel, tinta):
+        chave = pixels(mascara, papel, tinta)
+        if chave not in numero:
+            numero[chave] = len(numero)
+            mascaras.extend(mascara)
+            cor_bytes.append((tinta << 4) | papel)
+        return numero[chave]
+
+    ladrilho([0] * 8, SMS_FUNDO[CORPO], SMS_FUNDO[PRETO])
+    ladrilho([0] * 8, SMS_FUNDO[PRETO], SMS_FUNDO[BRANCO])
+    mapa = bytearray()
+    for lin in range(LIN0, LIN1 + 1):
+        for col in range(32):
+            papel, tinta = indices_sms(*cores[(lin, col)], (lin, col) in acende)
+            n = ladrilho([bitmap[(lin * 8 + y, col)] for y in range(8)], papel, tinta)
+            if n > 254:        # o total também tem de caber num byte
+                sys.exit("mais de 255 ladrilhos no teclado do Master System")
+            mapa.append(n)
+    cantos = cantos_cursor()
+    gravar_c("sms", [
+        ("/* Ladrilhos do teclado: máscara de 8 bytes de cada um (1 = tinta)... */",
+         "tt_mascaras", bytes(mascaras)),
+        ("/* ... e as cores (tinta << 4 | papel), índices da paleta. */",
+         "tt_cores", bytes(cor_bytes)),
+        ("/* Ladrilho de cada célula das linhas 8..23. */",
+         "tt_mapa", bytes(mapa)),
+        ("/* Cursor em cada tecla (6 bytes): y de cima, y de baixo, x dos cantos\n"
+         " * de cima (esquerda, direita) e de baixo. */",
+         "tt_cursor", bytes(b for cod in range(33) for b in cantos.get(cod, [0] * 6))),
+    ], nomes_por_coluna=True, constantes=[("tt_total", len(numero))])
+    print(f"Master System: {len(numero)} ladrilhos")
+
+
 # ---------------------------------------------------------------------
 # Prévia em PNG (3x), com a borda e a tecla do argumento realçada.
 
@@ -570,6 +687,11 @@ def rgb_zx(cor):
 
 def rgb_msx(cor):
     return PALETA_MSX[MSX[cor]]
+
+
+def rgb_sms(cor):
+    c = SMS[cor]
+    return tuple(((c >> k) & 3) * 85 for k in (0, 2, 4))
 
 
 def gravar_png(caminho, bitmap, cores, rgb, realcar=None):
@@ -623,3 +745,8 @@ desenhar(AJUDA['msx'])
 bitmap, cores, atributos = converter()
 gerar_msx(bitmap, cores)
 gravar_png(os.path.join(RAIZ, "build", "teclado_msx.png"), bitmap, cores, rgb_msx, realcar)
+
+desenhar(AJUDA['sms'])
+bitmap, cores, atributos = converter()
+gerar_sms(bitmap, cores)
+gravar_png(os.path.join(RAIZ, "build", "teclado_sms.png"), bitmap, cores, rgb_sms, realcar)

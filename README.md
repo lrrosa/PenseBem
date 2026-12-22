@@ -1,8 +1,9 @@
-# Pense Bem para ZX Spectrum 48K / TK90X e MSX
+# Pense Bem para ZX Spectrum 48K / TK90X, MSX e Master System
 
 Simulador do **Pense Bem** (Tec Toy, versão brasileira do VTech Smart Start)
-para o ZX Spectrum 48K, o **TK90X** e o **MSX** (cartucho, MSX1 ou
-superior), escrito em C com o [z88dk](https://github.com/z88dk/z88dk).
+para o ZX Spectrum 48K, o **TK90X**, o **MSX** (cartucho, MSX1 ou
+superior) e o **Master System** (cartucho), escrito em C com o
+[z88dk](https://github.com/z88dk/z88dk).
 
 Baseado no simulador em JavaScript de L. Pereira
 ([tia.mat.br/pense-bem](https://tia.mat.br/pense-bem/),
@@ -11,9 +12,9 @@ disassembly comentado do firmware original
 ([`testes/smartstart-with-comments.asm`](testes/smartstart-with-comments.asm)),
 lido bit a bit das fotos do chip desencapsulado (ver "Licença").
 
-| ZX Spectrum / TK90X | MSX |
-|:---:|:---:|
-| ![Adição no ZX Spectrum](imagens/tela-zx.png) | ![Adição no MSX](imagens/tela-msx.png) |
+| ZX Spectrum / TK90X | MSX | Master System |
+|:---:|:---:|:---:|
+| ![Adição no ZX Spectrum](imagens/tela-zx.png) | ![Adição no MSX](imagens/tela-msx.png) | ![Adição no Master System](imagens/tela-sms.png) |
 
 **[Jogue no navegador](https://tkzx.giancav.com.br/?url=https://github.com/lrrosa/PenseBem/releases/download/v1.1.2/pensebem.tap&machine=tk90x&hz=60&ay=0&beta=0&ulaplus=0&bg=0&speed=100&keys=off,ArrowUp:7,ArrowDown:6,ArrowLeft:5,ArrowRight:8,AltLeft:0&touch=auto,W,S,A,D,0,SPACE,0,1&tapeauto=1)**:
 a versão de Spectrum num TK90X emulado (ver "Rodar").
@@ -39,8 +40,9 @@ O aparelho liga, desliga e tem a tela de boas-vindas, o modo de
 diagnóstico, o Livro e as dez atividades das teclas amarelas: as seis
 de contas, Siga-me, Memória tons, Número do meio e Adivinhe o número.
 
-As duas máquinas têm as mesmas atividades e a mesma tela; muda o mapa
-de teclas (ver "Teclado") e, no MSX, o som sai do PSG. A descrição
+As três máquinas têm as mesmas atividades e a mesma tela; muda o mapa
+de teclas (ver "Teclado"; no Master System um cursor anda pelo teclado
+desenhado) e, no MSX e no Master System, o som sai do PSG. A descrição
 abaixo usa as teclas do Spectrum.
 
 - **Display**: 7 dígitos de 7 segmentos levemente inclinados para a
@@ -117,7 +119,8 @@ abaixo usa as teclas do Spectrum.
 
 Requer o z88dk (por padrão em `G:\nethackNext\z88dk`) e PowerShell. O
 build usa o compilador **sccz80**: com a newlib (`-clib=new`) no
-Spectrum e com a biblioteca clássica no MSX (a newlib não tem o MSX);
+Spectrum e com a biblioteca clássica no MSX (a newlib não tem o MSX) e no
+Master System;
 veja em "Notas técnicas" por que não o zsdcc.
 
 ```powershell
@@ -131,8 +134,9 @@ Gera:
 | `build\zx\pensebem.tap`  | emuladores, DivMMC/esxDOS etc. (com carregador BASIC) |
 | `build\zx\pensebem.wav`  | áudio da fita, para carregar num TK90X/Spectrum real  |
 | `build\msx\pensebem.rom` | cartucho de 16 KB para MSX (emuladores, flash cart)   |
+| `build\sms\pensebem.sms` | cartucho de 32 KB para Master System (idem)           |
 
-Opções: `-Maquina zx|msx|todas` (padrão: todas), `-Z88dk <pasta>` (ou a
+Opções: `-Maquina zx|msx|sms|todas` (padrão: todas), `-Z88dk <pasta>` (ou a
 variável de ambiente `Z88DK`) e `-SemWav`.
 
 ## Rodar
@@ -152,8 +156,17 @@ variável de ambiente `Z88DK`) e `-SemWav`.
   ```powershell
   openmsx -machine C-BIOS_MSX1_BR -cart build\msx\pensebem.rom
   ```
+- **Master System**: `build\sms\pensebem.sms` em qualquer emulador ou
+  flash cart. Testado no MAME como Mark III, que não tem BIOS, e nos
+  modelos brasileiros (60 Hz) e europeu (50 Hz) com uma BIOS de teste que
+  só liga o cartucho; falta um console real:
 
-O programa começa com o aparelho desligado: aperte SPACE (LIGA).
+  ```powershell
+  mame sg1000m3 -cart build\sms\pensebem.sms
+  ```
+
+O programa começa com o aparelho desligado: aperte SPACE (LIGA) ou, no
+Master System, o botão 1, com o cursor já em LIGA.
 
 ## Teclado
 
@@ -186,6 +199,15 @@ operações ficam nas teclas de função porque os sinais + − × ÷ mudam de
 lugar entre os teclados (internacional, japonês, Expert, Hotbit), enquanto
 letras, dígitos e teclas de função ficam no mesmo ponto da matriz.
 
+No Master System:
+
+| Controle     | O que faz                                                    |
+|--------------|--------------------------------------------------------------|
+| direcional   | leva o cursor de tecla em tecla (segurar repete; as pontas dão a volta) |
+| botão 1      | aperta a tecla sob o cursor; segurar conta como tecla segurada |
+| botão 2      | ENTER                                                        |
+| PAUSE (no console) | tela Sobre                                             |
+
 ## Decisões de projeto
 
 - **Tela**: o aparelho completo — display de LEDs vermelhos no topo e o
@@ -201,9 +223,15 @@ letras, dígitos e teclas de função ficam no mesmo ponto da matriz.
   no C-BIOS, que não carrega fitas. MSX1 com 16 KB de RAM basta. O
   teclado é lido direto na PPI; da BIOS só se usam a interrupção (gancho
   H.TIMI) e a fonte da tela Sobre.
+- **Master System**: cartucho, no modo de vídeo nativo do console (o modo
+  4), e não no modo do MSX que ele herdou: esse tem cores fixas e mais
+  escuras e não existe no Mega Drive com adaptador. Sem teclado, o
+  controle leva um cursor pelo teclado desenhado. DESL. já está na placa,
+  então o PAUSE ficou para a tela Sobre.
 - **Código comum**: atividades, núcleo e a lógica do display ficam em
   `src/`; o que depende da máquina (tela, teclado, som, relógio, tela
-  Sobre) fica em `src/zx/` e `src/msx/`, com as mesmas funções.
+  Sobre) fica em `src/zx/`, `src/msx/` e `src/sms/`, com as mesmas
+  funções.
 - **Teclado na tela**: as teclas têm 16 pixels de largura, então as
   amarelas mostram abreviações (ADIÇ, SUBT, MULT, DIVI, ARIT, OPER, SIGA,
   TONS, MEIO, ADIV) e o nome inteiro aparece numa linha de status enquanto
@@ -214,9 +242,9 @@ letras, dígitos e teclas de função ficam no mesmo ponto da matriz.
 ## Organização
 
 ```
-build.ps1          compilação (ZX e MSX)
+build.ps1          compilação (ZX, MSX e Master System)
 
-src/               comum às duas máquinas
+src/               comum às três máquinas
   nucleo.c/.h      troca de atividades, LIGA/DESL, esperar, tocar, ler teclas
   sistema.c        atividades desligado, boas-vindas e diagnóstico
   comum.c/.h       entrada de número, sorteio, pontuação e placar final
@@ -256,9 +284,22 @@ src/msx/           MSX (cartucho)
   som.c, som_asm.asm  PSG
   salto_asm.asm    setjmp/longjmp (ver "Notas técnicas")
 
+src/sms/           Master System (cartucho)
+  zpragma.inc, main.c
+  vdp.c/.h, vdp_asm.asm  modo 4, paletas e ladrilhos
+  relogio.c, relogio_asm.asm  interrupção de quadro, detecção 50/60 Hz
+  display_tela.c, display_tela_asm.asm
+  controle.c/.h, controle_asm.asm  controle, cursor e PAUSE
+  teclado_tela.c, teclado_tela_dados.c
+  sobre.c, fonte_dados.c  tela Sobre e a fonte dela (gerada)
+  som.c, som_asm.asm  PSG
+  salto_asm.asm    o mesmo do MSX
+
 tools/gerar_display.py  gera src/display_dados.c/.h e a prévia build/display.png
-tools/gerar_teclado.py  gera src/zx e src/msx/teclado_tela_dados.c e as
-                        prévias build/teclado_zx.png e build/teclado_msx.png
+tools/gerar_teclado.py  gera o teclado_tela_dados.c de src/zx, src/msx e
+                        src/sms e as prévias build/teclado_zx.png,
+                        build/teclado_msx.png e build/teclado_sms.png
+tools/gerar_fonte_sms.py  gera src/sms/fonte_dados.c
 testes/            pesquisa: tabelas de respostas e o disassembly do
                    firmware (material de terceiros, ver "Licença")
 imagens/           telas do README
@@ -267,7 +308,8 @@ imagens/           telas do README
 Mapa de memória do Spectrum: tabela IM2 em `0x8000`, salto da interrupção
 em `0x8181`, programa a partir de `0x8184` (tudo fora da RAM contendida),
 pilha no topo. No MSX: cartucho em `0x4000`, variáveis em `0xC000`, pilha
-abaixo de HIMEM.
+abaixo de HIMEM. No Master System: cartucho em `0x0000`, variáveis em
+`0xC000`, pilha no fim da RAM (`0xDFF0`).
 
 ## Roteiro
 
@@ -283,6 +325,8 @@ abaixo de HIMEM.
    Número do meio, Adivinhe o número.~~ Feito.
 6. ~~Versão para MSX (cartucho, MSX1), com o código comum separado do
    que depende da máquina.~~ Feita; testada em emuladores, falta um MSX real.
+7. ~~Versão para Master System (cartucho), com cursor no controle.~~
+   Feita; testada no MAME, falta um console real.
 
 ## Notas técnicas
 
@@ -290,10 +334,10 @@ abaixo de HIMEM.
   a fonte 3x5 própria, e convertido para bitmap + atributos. O script
   recusa qualquer célula 8x8 com mais de duas cores. Para mudar o layout,
   edite o script e rode `python tools/gerar_teclado.py [código]`; o
-  código opcional realça uma tecla nas prévias `build/teclado_zx.png` e
-  `build/teclado_msx.png`. O resultado (~3,2 KB comprimidos no Spectrum,
-  ~2,0 KB no MSX) vai para `src/zx/teclado_tela_dados.c` e
-  `src/msx/teclado_tela_dados.c`; só a ajuda das duas últimas linhas e
+  código opcional realça uma tecla nas prévias `build/teclado_zx.png`,
+  `build/teclado_msx.png` e `build/teclado_sms.png`. O resultado (~3,2 KB
+  comprimidos no Spectrum, ~2,0 KB no MSX, ~2,5 KB no Master System) vai
+  para o `teclado_tela_dados.c` de cada máquina; só a ajuda das duas últimas linhas e
   as cores mudam entre as máquinas.
   As teclas ocupam células inteiras e avançam 1 pixel sobre o vão de cada
   lado, para o texto não encostar na placa. Entre teclas de cores
@@ -428,3 +472,24 @@ abaixo de HIMEM.
   ligador as deixava no endereço 0, e o `setjmp()` do núcleo caía no
   ENASLT da BIOS (0x0024), que tirava a RAM da página 3. `salto_asm.asm`
   traz uma cópia das duas em `code_user`.
+- **Master System, tela**: no modo 4 cada célula aponta para um ladrilho
+  de 32 bytes. A tela inteira precisaria de 24 KB e só há 14 KB livres,
+  mas o teclado tem só 226 ladrilhos diferentes. Com 256 reservados para
+  ele, o display (105, 15 por dígito), a fonte da tela Sobre, o cursor e o
+  resto, são 429 de 448.
+  Todos têm duas cores e são guardados como máscara de 8 bytes mais um
+  byte de cores. Cada par de cores das teclas tem índices próprios, e a
+  segunda paleta traz os dois trocados: a tecla acende mudando só o bit de
+  paleta das células dela. A tela Sobre também só troca o mapa.
+- **Master System, controle**: é lido na interrupção de quadro, para o
+  cursor andar mesmo enquanto uma nota toca (o resto do programa fica
+  parado nela). A tecla vale até se soltar o botão, ainda que o cursor já
+  esteja a caminho da próxima. Diagonais são ignoradas, porque quase
+  sempre são o dedo passando de uma direção para outra. A interrupção só
+  escreve no VDP durante as notas, quando ninguém mais o usa; fora delas
+  quem desenha o cursor é `teclado_ler()`.
+- **Master System, relógio e som**: um quadro dá 2.109 voltas do laço de
+  28 T-states a 60 Hz e 2.525 a 50 Hz (MAME); o limiar é 2.300. O SN76489
+  usa a mesma conta de período do MSX. Medidas no áudio do MAME, as notas
+  ficam a 0,2% da ROM na altura e a 3 ms na duração; a 50 Hz saem ~0,9%
+  mais graves, porque o clock do console europeu é menor.

@@ -9,8 +9,8 @@
  *
  * As formas dos segmentos vêm de tools/gerar_display.py
  * (display_dados.c); a célula é montada em display_asm.asm e copiada
- * para a tela pela parte de cada máquina (display_tela.c em src/zx e
- * src/msx). Os segmentos apagados aparecem sempre com um pontilhado
+ * para a tela pela parte de cada máquina (display_tela.c em src/zx,
+ * src/msx e src/sms). Os segmentos apagados aparecem sempre com um pontilhado
  * ralo, mesmo com o aparelho desligado: é o LED apagado visto através
  * do acrílico vermelho.
  *
